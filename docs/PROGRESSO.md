@@ -12,11 +12,16 @@
 | **3** | Banco de dados, migrações SQL e testes de RLS | **Concluída** | 3 migrações versionadas, RLS com `aal2` e testes de verificação (execução em Postgres real pendente do projeto Supabase). |
 | **4** | Autenticação PKCE e MFA (TOTP / `aal2`) | **Concluída** | PKCE + HashRouter, sem cadastro público, bloqueio de acesso sem `aal2`, auditoria de login. |
 | **5** | Movimentações, gráficos, categorias, orçamento, MEI e importação OFX/CSV | **Concluída** | Todas as funcionalidades testadas, inclusive trava de categoria manual e fallback de conta manual. |
-| **6** | Backend no Cloudflare Workers | Em andamento | Em execução. |
-| **7** | Integração Meu Pluggy e sincronização sem duplicidade | Pendente | — |
-| **8** | Revisão completa de Segurança e LGPD (`SEGURANCA.md`, `LGPD.md`, `INCIDENTES.md`) | Pendente | — |
+| **6** | Backend no Cloudflare Workers | **Concluída** | Validação JWT/MFA (`aal2`), CORS estrito, rate limit, intervalo mínimo e logs minimizados. |
+| **7** | Integração Meu Pluggy e sincronização sem duplicidade | **Concluída** | Endpoints `/auth`, `/items/{id}`, `/accounts`, `/v2/transactions` (cursor), normalização e reconciliação. |
+| **8** | Revisão completa de Segurança e LGPD (`SEGURANCA.md`, `LGPD.md`, `INCIDENTES.md`) | Em andamento | Em execução. |
 | **9** | Preparação de publicação e CI/CD (GitHub Actions) | Pendente | Perguntar Opção A vs Opção B antes de publicar. |
 | **10** | Testes finais e validação completa | Pendente | — |
+
+## Registro da Etapa 6 e Etapa 7 (04/12/2026)
+- Implementados `worker/src/auth.js` (validação criptográfica JWT via JWKS ou HMAC, `exp`, `iss`, `aal === 'aal2'` e `ALLOWED_USER_ID`), `worker/src/security.js` (CORS restrito e rate limit), `worker/src/pluggy.js` (`/auth`, `/items/{id}`, `/accounts`, `/v2/transactions` com paginação por cursor `next` limitada para respeitar 50 subrequests), `worker/src/normalize.js` (inversão de sinal de cartão de crédito e mascaramento LGPD) e `worker/src/supabaseUserClient.js` (gravação com JWT do usuário mantendo RLS ativo, reconciliação de contas e detecção de removidas na origem).
+- Criado `worker/test/worker.test.js` cobrindo CORS, JWT expirado/emissor inválido/`aal1`/outro usuário, rate limit, normalização de cartão e fluxo completo com paginação cursor v2 e logs sem dados sensíveis.
+- Verificado: `npm run lint`, `npm --workspace=worker run test` (10 testes) e `npm run build`.
 
 ## Registro da Etapa 4 e Etapa 5 (04/12/2026)
 - Autenticação PKCE com HashRouter validada: sem tela de cadastro público, verificação obrigatória de `aal2` (`MfaEnrollPage` / `MfaVerifyPage`), auditoria de `login_aal2` e política de privacidade acessível antes e depois do login.
