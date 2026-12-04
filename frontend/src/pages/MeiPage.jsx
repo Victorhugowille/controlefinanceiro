@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Building2, Save } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import { useFinance } from '../context/FinanceContext.jsx';
@@ -16,6 +16,12 @@ export default function MeiPage() {
   const [selectedYear, setSelectedYear] = useState(() => availableYears[0]);
   const [limitInput, setLimitInput] = useState(String(data.preferences?.meiAnnualLimit ?? 81000));
   const activeYear = availableYears.includes(selectedYear) ? selectedYear : availableYears[0];
+
+  useEffect(() => {
+    if (data.preferences?.meiAnnualLimit) {
+      setLimitInput(String(data.preferences.meiAnnualLimit));
+    }
+  }, [data.preferences?.meiAnnualLimit]);
 
   const meiSummary = useMemo(
     () =>

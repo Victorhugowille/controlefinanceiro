@@ -9,14 +9,21 @@
 | **0** | Documentação inicial, verificação de limites/docs, riscos e `AGENTS.md` | **Concluída** | Limites verificados em 04/12/2026; `opencode.json` configurado. |
 | **1** | Estrutura base (`frontend/`, `worker/`, `supabase/`, `docs/`) | **Concluída** | Workspaces npm, Vite, Vitest, ESLint, Wrangler, lockfile e 0 vulnerabilidades em produção. |
 | **2** | Interface completa com dados de demonstração | **Concluída** | Todas as telas implementadas com modo Demonstração isolado e 10 testes passando. |
-| **3** | Banco de dados, migrações SQL e testes de RLS | Em andamento | Em execução. |
-| **4** | Autenticação PKCE e MFA (TOTP / `aal2`) | Pendente | — |
-| **5** | Movimentações, gráficos, categorias, orçamento, MEI e importação OFX/CSV | Pendente | — |
-| **6** | Backend no Cloudflare Workers | Pendente | — |
+| **3** | Banco de dados, migrações SQL e testes de RLS | **Concluída** | 3 migrações versionadas, RLS com `aal2` e testes de verificação (execução em Postgres real pendente do projeto Supabase). |
+| **4** | Autenticação PKCE e MFA (TOTP / `aal2`) | **Concluída** | PKCE + HashRouter, sem cadastro público, bloqueio de acesso sem `aal2`, auditoria de login. |
+| **5** | Movimentações, gráficos, categorias, orçamento, MEI e importação OFX/CSV | **Concluída** | Todas as funcionalidades testadas, inclusive trava de categoria manual e fallback de conta manual. |
+| **6** | Backend no Cloudflare Workers | Em andamento | Em execução. |
 | **7** | Integração Meu Pluggy e sincronização sem duplicidade | Pendente | — |
 | **8** | Revisão completa de Segurança e LGPD (`SEGURANCA.md`, `LGPD.md`, `INCIDENTES.md`) | Pendente | — |
 | **9** | Preparação de publicação e CI/CD (GitHub Actions) | Pendente | Perguntar Opção A vs Opção B antes de publicar. |
 | **10** | Testes finais e validação completa | Pendente | — |
+
+## Registro da Etapa 4 e Etapa 5 (04/12/2026)
+- Autenticação PKCE com HashRouter validada: sem tela de cadastro público, verificação obrigatória de `aal2` (`MfaEnrollPage` / `MfaVerifyPage`), auditoria de `login_aal2` e política de privacidade acessível antes e depois do login.
+- `supabaseData.js` ganhou `ensureManualAccount` para garantir importação OFX/CSV funcional mesmo sem conexão Meu Pluggy.
+- `MeiPage.jsx` sincroniza o limite configurável ao carregar preferências e `vite.config.js` aplica `manualChunks` mantendo todos os chunks abaixo de 500 kB.
+- Criado `frontend/src/pages/Features.test.jsx` testando trava manual de categoria (`categoryLocked`), orçamento, limite MEI configurável, importação CSV mascarada e bloqueio de cadastro público.
+- Verificado: `npm run lint`, `npm test` (12 testes frontend + 5 testes worker) e `npm run build`.
 
 ## Registro da Etapa 3 (04/12/2026)
 - Criadas migrações SQL versionadas em `supabase/migrations/`: `001_initial_schema.sql` (8 tabelas com `user_id` -> `auth.users`, índices, restrição única `(user_id, account_id, source, external_id)` e seed automático de categorias padrão), `002_rls_policies.sql` (RLS habilitado e forçado com `select/insert/update/delete` exigindo `auth.uid() = user_id` e `aal2`) e `003_sync_rpc.sql` (upsert idempotente preservando `category_locked`).

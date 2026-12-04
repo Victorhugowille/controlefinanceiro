@@ -89,14 +89,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route
-        path="/privacidade"
-        element={
-          <ProtectedRoute>
-            <PrivacidadePage />
-          </ProtectedRoute>
-        }
-      />
+      <Route path="/privacidade" element={<PrivacidadePage />} />
       <Route
         path="*"
         element={

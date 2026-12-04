@@ -219,10 +219,40 @@ export async function upsertProfilePreferences(userId, preferences) {
   if (error) throw error;
 }
 
+export async function ensureManualAccount(userId, accountId) {
+  if (accountId && accountId !== 'manual-account') {
+    return accountId;
+  }
+  const { data: existing, error: selErr } = await supabase
+    .from('accounts')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('source', 'manual')
+    .eq('external_id', 'manual-sicredi-pj')
+    .maybeSingle();
+  if (selErr) throw selErr;
+  if (existing?.id) return existing.id;
+
+  const { data: created, error: insErr } = await supabase
+    .from('accounts')
+    .insert({
+      user_id: userId,
+      external_id: 'manual-sicredi-pj',
+      name: 'Sicredi PJ MEI (Importação Manual)',
+      institution: 'Sicredi',
+      source: 'manual',
+    })
+    .select('id')
+    .single();
+  if (insErr) throw insErr;
+  return created.id;
+}
+
 export async function importTransactionsBatch(userId, accountId, items, sourceLabel) {
+  const resolvedAccountId = await ensureManualAccount(userId, accountId);
   const rows = items.map((item) => ({
     user_id: userId,
-    account_id: accountId,
+    account_id: resolvedAccountId,
     external_id: item.externalId,
     source: item.source,
     description: maskSensitiveData(item.description),

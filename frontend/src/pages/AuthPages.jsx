@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { KeyRound, ShieldCheck, Wallet } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext.jsx';
 import { isSupabaseConfigured, isSupabasePausedError, supabase } from '../lib/supabaseClient.js';
@@ -114,6 +114,10 @@ export function LoginPage() {
         <button type="button" className="btn" onClick={handleDemo}>
           Explorar em Modo Demonstração (dados fictícios)
         </button>
+
+        <div style={{ textAlign: 'center', fontSize: '0.82rem' }}>
+          <Link to="/privacidade">Política de Privacidade (LGPD)</Link>
+        </div>
       </main>
     </div>
   );

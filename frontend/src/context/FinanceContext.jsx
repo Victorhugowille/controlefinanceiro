@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createInitialDemoState } from '../data/demoData.js';
 import { applyCategoryRules } from '../lib/finance.js';
 import { exportTransactionsToCsv, maskSensitiveData } from '../lib/lgpd.js';
@@ -32,6 +32,7 @@ export function FinanceProvider({ children }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
   const [supabasePaused, setSupabasePaused] = useState(false);
+  const lastAuditedSessionRef = useRef(null);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -90,6 +91,12 @@ export function FinanceProvider({ children }) {
 
         if (aalData?.currentLevel === 'aal2') {
           setMode('authenticated');
+          if (lastAuditedSessionRef.current !== activeSession.access_token) {
+            lastAuditedSessionRef.current = activeSession.access_token;
+            db.recordAudit(activeSession.user.id, 'login_aal2', 'Sessão autenticada com MFA (AAL2)').catch(
+              () => {}
+            );
+          }
           await loadAuthenticatedData(activeSession.user.id);
         } else if (hasVerifiedTotp || aalData?.nextLevel === 'aal2') {
           setData(EMPTY_DATA);
