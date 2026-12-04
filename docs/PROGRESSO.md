@@ -18,6 +18,11 @@
 | **9** | Preparação de publicação e CI/CD (GitHub Actions) | Pendente | Perguntar Opção A vs Opção B antes de publicar. |
 | **10** | Testes finais e validação completa | Pendente | — |
 
+## Registro da Etapa 3 (04/12/2026)
+- Criadas migrações SQL versionadas em `supabase/migrations/`: `001_initial_schema.sql` (8 tabelas com `user_id` -> `auth.users`, índices, restrição única `(user_id, account_id, source, external_id)` e seed automático de categorias padrão), `002_rls_policies.sql` (RLS habilitado e forçado com `select/insert/update/delete` exigindo `auth.uid() = user_id` e `aal2`) e `003_sync_rpc.sql` (upsert idempotente preservando `category_locked`).
+- Criados `supabase/tests/rls_verification.sql` e `worker/test/rls-migrations.test.js` (validação estrutural das políticas e simulação de acesso anon/aal1/outro usuário/aal2).
+- Verificado: `npm run lint`, `npm test` (9 frontend + 5 worker) e `npm run build`. Execução direta em PostgreSQL real pendente (Docker daemon indisponível localmente; rodar `rls_verification.sql` no SQL Editor do Supabase ao criar o projeto).
+
 ## Registro da Etapa 2 (04/12/2026)
 - Criado design system verde minimalista (`tokens.css`, `global.css`) com temas claro/escuro, `tabular-nums`, acessibilidade (`skip-link`, `:focus-visible`, rótulos) e `prefers-reduced-motion`.
 - Implementados módulos puros: `formatters.js` (BRL, `America/Sao_Paulo`), `lgpd.js` (mascaramento CPF/CNPJ/Pix e proteção CSV contra formula injection), `finance.js` (KPIs, comparativo mensal, séries, rosca, orçamento, MEI configurável e exclusão de transferências internas) e `importers.js` (OFX + CSV + deduplicação).
