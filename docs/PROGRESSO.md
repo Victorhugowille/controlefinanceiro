@@ -8,8 +8,8 @@
 | :--- | :--- | :--- | :--- |
 | **0** | Documentação inicial, verificação de limites/docs, riscos e `AGENTS.md` | **Concluída** | Limites verificados em 04/12/2026; `opencode.json` configurado. |
 | **1** | Estrutura base (`frontend/`, `worker/`, `supabase/`, `docs/`) | **Concluída** | Workspaces npm, Vite, Vitest, ESLint, Wrangler, lockfile e 0 vulnerabilidades em produção. |
-| **2** | Interface completa com dados de demonstração | Em andamento | Próxima etapa. |
-| **3** | Banco de dados, migrações SQL e testes de RLS | Pendente | — |
+| **2** | Interface completa com dados de demonstração | **Concluída** | Todas as telas implementadas com modo Demonstração isolado e 10 testes passando. |
+| **3** | Banco de dados, migrações SQL e testes de RLS | Em andamento | Em execução. |
 | **4** | Autenticação PKCE e MFA (TOTP / `aal2`) | Pendente | — |
 | **5** | Movimentações, gráficos, categorias, orçamento, MEI e importação OFX/CSV | Pendente | — |
 | **6** | Backend no Cloudflare Workers | Pendente | — |
@@ -17,6 +17,12 @@
 | **8** | Revisão completa de Segurança e LGPD (`SEGURANCA.md`, `LGPD.md`, `INCIDENTES.md`) | Pendente | — |
 | **9** | Preparação de publicação e CI/CD (GitHub Actions) | Pendente | Perguntar Opção A vs Opção B antes de publicar. |
 | **10** | Testes finais e validação completa | Pendente | — |
+
+## Registro da Etapa 2 (04/12/2026)
+- Criado design system verde minimalista (`tokens.css`, `global.css`) com temas claro/escuro, `tabular-nums`, acessibilidade (`skip-link`, `:focus-visible`, rótulos) e `prefers-reduced-motion`.
+- Implementados módulos puros: `formatters.js` (BRL, `America/Sao_Paulo`), `lgpd.js` (mascaramento CPF/CNPJ/Pix e proteção CSV contra formula injection), `finance.js` (KPIs, comparativo mensal, séries, rosca, orçamento, MEI configurável e exclusão de transferências internas) e `importers.js` (OFX + CSV + deduplicação).
+- Implementadas todas as telas no `AppShell` com `HashRouter` e modo Demonstração estritamente isolado (`DashboardPage`, `MovimentacoesPage`, `CategoriasPage`, `OrcamentoPage`, `MeiPage`, `ImportarPage`, `ConfiguracoesPage`, `PrivacidadePage`, `AuthPages`).
+- Verificado: `npm run lint` (0 erros), `npm test` (9 testes frontend + 1 teste worker) e `npm run build`.
 
 ## Registro da Etapa 1 (04/12/2026)
 - Criados `package.json` (npm workspaces), `frontend/` (Vite + React + HashRouter + Recharts + Lucide + Supabase JS + Vitest + ESLint), `worker/` (Cloudflare Worker + `jose` + Wrangler + Vitest + ESLint) e `supabase/config.toml`.
