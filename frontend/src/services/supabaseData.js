@@ -14,6 +14,7 @@ function mapTransactionRow(row) {
     scope: row.scope,
     categoryId: row.category_id,
     categoryLocked: Boolean(row.category_locked),
+    status: row.status || 'active',
   };
 }
 
@@ -40,7 +41,7 @@ export async function fetchAllUserData(userId) {
       supabase
         .from('transactions')
         .select(
-          'id, account_id, external_id, source, description, amount, transaction_date, type, scope, category_id, category_locked'
+          'id, account_id, external_id, source, description, amount, transaction_date, type, scope, category_id, category_locked, status'
         )
         .order('transaction_date', { ascending: false })
         .limit(5000),
@@ -72,7 +73,7 @@ export async function fetchAllUserData(userId) {
   }
 
   return {
-    preferences: profileRes.data?.preferences || { theme: 'light', meiAnnualLimit: 81000 },
+    preferences: profileRes.data?.preferences || { theme: 'light', meiAnnualLimit: 0 },
     accounts: (accountsRes.data || []).map((a) => ({
       id: a.id,
       externalId: a.external_id,
@@ -117,6 +118,7 @@ export async function updateTransactionRecord(userId, txId, updates) {
   if (updates.categoryId !== undefined) payload.category_id = updates.categoryId;
   if (updates.categoryLocked !== undefined) payload.category_locked = updates.categoryLocked;
   if (updates.scope !== undefined) payload.scope = updates.scope;
+  if (updates.status !== undefined) payload.status = updates.status;
   if (updates.description !== undefined) {
     payload.description = maskSensitiveData(updates.description);
   }
@@ -127,7 +129,7 @@ export async function updateTransactionRecord(userId, txId, updates) {
     .eq('id', txId)
     .eq('user_id', userId)
     .select(
-      'id, account_id, external_id, source, description, amount, transaction_date, type, scope, category_id, category_locked'
+      'id, account_id, external_id, source, description, amount, transaction_date, type, scope, category_id, category_locked, status'
     )
     .single();
   if (error) throw error;
@@ -251,7 +253,6 @@ export async function ensureManualAccount(userId, accountId) {
 export async function importTransactionsBatch(userId, accountId, items, sourceLabel) {
   const resolvedAccountId = await ensureManualAccount(userId, accountId);
   const rows = items.map((item) => ({
-    user_id: userId,
     account_id: resolvedAccountId,
     external_id: item.externalId,
     source: item.source,
@@ -261,16 +262,18 @@ export async function importTransactionsBatch(userId, accountId, items, sourceLa
     type: item.type,
     scope: item.scope || 'empresa',
     category_id: item.categoryId || null,
-    category_locked: Boolean(item.categoryLocked),
   }));
 
-  const { error } = await supabase
-    .from('transactions')
-    .upsert(rows, { onConflict: 'user_id,account_id,source,external_id', ignoreDuplicates: true });
+  // RPC idempotente: atualiza registros alterados, preserva categoria travada
+  // manualmente e sinaliza possíveis duplicidades com outra origem para revisão.
+  const { data, error } = await supabase.rpc('upsert_synced_transactions', {
+    rows_json: rows,
+  });
   if (error) throw error;
 
-  await recordAudit(userId, 'import', `Importação (${sourceLabel}): ${rows.length} registros`);
-  return { imported: rows.length };
+  const imported = Number(data ?? rows.length);
+  await recordAudit(userId, 'import', `Importação (${sourceLabel}): ${imported} registros`);
+  return { imported };
 }
 
 export async function restoreUserBackup(userId, backup) {
@@ -302,7 +305,6 @@ export async function restoreUserBackup(userId, backup) {
   }
   if (Array.isArray(backup.transactions) && backup.transactions.length > 0) {
     const rows = backup.transactions.map((t) => ({
-      user_id: userId,
       account_id: t.accountId,
       external_id: t.externalId,
       source: t.source || 'manual',
@@ -312,11 +314,11 @@ export async function restoreUserBackup(userId, backup) {
       type: t.type,
       scope: t.scope || 'pessoal',
       category_id: t.categoryId || null,
-      category_locked: Boolean(t.categoryLocked),
     }));
-    await supabase
-      .from('transactions')
-      .upsert(rows, { onConflict: 'user_id,account_id,source,external_id', ignoreDuplicates: true });
+    const { error } = await supabase.rpc('upsert_synced_transactions', {
+      rows_json: rows,
+    });
+    if (error) throw error;
   }
   await recordAudit(userId, 'restore_backup', 'Restauração manual de backup JSON');
 }

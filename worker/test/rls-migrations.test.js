@@ -30,6 +30,7 @@ describe('Migrações SQL e Políticas RLS', () => {
   const schemaSql = fs.readFileSync(path.join(migrationsDir, '001_initial_schema.sql'), 'utf8');
   const rlsSql = fs.readFileSync(path.join(migrationsDir, '002_rls_policies.sql'), 'utf8');
   const rpcSql = fs.readFileSync(path.join(migrationsDir, '003_sync_rpc.sql'), 'utf8');
+  const hardeningSql = fs.readFileSync(path.join(migrationsDir, '004_hardening.sql'), 'utf8');
 
   it('define todas as 8 tabelas com referência a auth.users e chave única em transactions', () => {
     for (const table of TABLES) {
@@ -56,6 +57,13 @@ describe('Migrações SQL e Políticas RLS', () => {
     expect(rpcSql).toMatch(/security invoker/i);
     expect(rpcSql).toMatch(/coalesce\(auth\.jwt\(\)->>'aal', ''\) <> 'aal2'/i);
     expect(rpcSql).toMatch(/when public\.transactions\.category_locked then public\.transactions\.category_id/i);
+  });
+
+  it('migração 004 remove o teto MEI fixo do default e sinaliza duplicidade por external_id alterado', () => {
+    expect(hardeningSql).toMatch(/set default '\{"theme":"light"\}'::jsonb/i);
+    expect(hardeningSql).toMatch(/t\.external_id <> \(v_item->>'external_id'\)/i);
+    expect(hardeningSql).toMatch(/needs_review/i);
+    expect(hardeningSql).toMatch(/idx_transactions_user_status/i);
   });
 
   it('bloqueia acesso de anônimo, aal1 e outro usuário em todas as tabelas (simulação RLS)', () => {

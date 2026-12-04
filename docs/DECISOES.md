@@ -41,3 +41,24 @@ Decisões reversíveis tomadas de forma autônoma durante o desenvolvimento, com
 - **Data:** 04/12/2026
 - **Decisão:** Usar npm workspaces na raiz (`frontend/` e `worker/`) com um `package-lock.json` único versionado, e configurar `base: process.env.VITE_BASE_PATH || './'` no `vite.config.js`.
 - **Motivo:** Facilita execução unificada de `lint`, `test` e `build` no CI/CD, e `base: './'` permite publicar tanto em subdiretório do GitHub Pages quanto na raiz de um domínio ou preview local.
+
+## ADR-009: Situação da Transação (`active`, `needs_review`, `removed_at_origin`)
+- **Data:** 04/12/2026
+- **Decisão:** Manter a coluna `status` visível no frontend. Transações `removed_at_origin` continuam listadas em Movimentações para auditoria, mas são excluídas de KPIs, gráficos, orçamento, MEI e contagem de transações. Transações `needs_review` entram nos totais normalmente e exibem um aviso com a ação "Marcar revisada".
+- **Motivo:** Atender ao requisito de tratar alterações/remoções na origem e possíveis duplicidades sem apagar dados automaticamente, mantendo o usuário no controle.
+
+## ADR-010: Importação OFX/CSV Usa o Mesmo RPC Idempotente da Sincronização
+- **Data:** 04/12/2026
+- **Decisão:** `importTransactionsBatch` e a restauração de backup chamam `upsert_synced_transactions`, em vez de `upsert` direto com `ignoreDuplicates`.
+- **Motivo:** Reimportar um extrato atualiza registros alterados na origem, preserva categorias travadas manualmente, reativa transações removidas e sinaliza duplicidades entre fontes para revisão, sem sobrescrever edições manuais.
+
+## ADR-011: Teto Anual MEI Sem Valor Fixo no Código
+- **Data:** 04/12/2026
+- **Decisão:** O perfil nasce com `preferences = {"theme":"light"}` (sem `meiAnnualLimit`). A página MEI exige que o usuário informe o teto aplicável ao seu enquadramento. Apenas os dados fictícios de demonstração usam um valor de exemplo.
+- **Motivo:** Cumprir o requisito de limite anual configurável e não fixado no código. A migração `004_hardening.sql` altera o default para novos perfis.
+
+## ADR-012: Falha Parcial por Conta na Sincronização
+- **Data:** 04/12/2026
+- **Decisão:** O Worker processa cada conta do Pluggy em um bloco isolado. Se uma conta falhar, as demais continuam; o resultado é `status: "partial"` com `failedAccounts`. Somente quando nenhuma conta é processada o endpoint retorna erro.
+- **Motivo:** Atender ao requisito de tratar falha parcial e evitar que uma conta instável impeça a atualização das demais.
+

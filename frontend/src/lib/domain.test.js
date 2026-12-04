@@ -97,6 +97,64 @@ describe('finance.js', () => {
     expect(applyCategoryRules('Compra Supermercado Central', rules, 'fallback')).toBe('c-esp');
     expect(applyCategoryRules('Outro gasto', rules, 'fallback')).toBe('fallback');
   });
+
+  it('ignora removidas na origem nos totais, gráficos, orçamento e MEI', () => {
+    const txs = [
+      {
+        id: 'a1',
+        transactionDate: '2026-12-01',
+        amount: 1000,
+        type: 'income',
+        scope: 'empresa',
+        categoryId: 'c2',
+        status: 'active',
+      },
+      {
+        id: 'a2',
+        transactionDate: '2026-12-02',
+        amount: -200,
+        type: 'expense',
+        scope: 'pessoal',
+        categoryId: 'c1',
+        status: 'needs_review',
+      },
+      {
+        id: 'a3',
+        transactionDate: '2026-12-03',
+        amount: -999,
+        type: 'expense',
+        scope: 'pessoal',
+        categoryId: 'c1',
+        status: 'removed_at_origin',
+      },
+    ];
+
+    const summary = summarizeTransactions(txs);
+    expect(summary).toMatchObject({
+      income: 1000,
+      expense: 200,
+      netBalance: 800,
+      transactionCount: 2,
+      removedCount: 1,
+    });
+
+    expect(computeMonthlySeries(txs, 1, '2026-12')[0].saidas).toBe(200);
+    expect(computeCategoryBreakdown(txs, categories, 'expense')).toEqual([
+      { id: 'c1', name: 'Mercado', color: '#10b981', value: 200 },
+    ]);
+
+    const budget = computeBudgetProgress(
+      txs,
+      [{ id: 'b1', categoryId: 'c1', monthlyLimit: 1000 }],
+      categories,
+      '2026-12'
+    )[0];
+    expect(budget.spent).toBe(200);
+
+    const mei = computeMeiSummary(txs, 2026, 81000);
+    expect(mei.revenueEmpresa).toBe(1000);
+    expect(mei.expensePessoal).toBe(200);
+  });
 });
 
 describe('lgpd.js', () => {
@@ -197,5 +255,38 @@ OFXHEADER:100
     const classified = classifyImportedTransactions(parsed, existing, 'acc-1');
     expect(classified[0].importStatus).toBe('possible_duplicate');
     expect(classified[1].importStatus).toBe('exact');
+  });
+
+  it('permite reimportar transação removida na origem e sinaliza duplicidade com outra origem', () => {
+    const csv = 'Data;Descrição;Valor\n03/12/2026;Cliente;2.500,00';
+    const parsed = parseCsvText(csv);
+
+    const removedExact = [
+      {
+        accountId: 'acc-1',
+        source: 'csv',
+        externalId: parsed[0].externalId,
+        transactionDate: '2026-12-03',
+        amount: 2500,
+        description: 'Cliente',
+        status: 'removed_at_origin',
+      },
+    ];
+    expect(classifyImportedTransactions(parsed, removedExact, 'acc-1')[0].importStatus).toBe('new');
+
+    const sameSourceNewId = [
+      {
+        accountId: 'acc-1',
+        source: 'csv',
+        externalId: 'outro-id',
+        transactionDate: '2026-12-03',
+        amount: 2500,
+        description: 'Cliente',
+        status: 'active',
+      },
+    ];
+    expect(classifyImportedTransactions(parsed, sameSourceNewId, 'acc-1')[0].importStatus).toBe(
+      'possible_duplicate'
+    );
   });
 });

@@ -12,6 +12,7 @@ export default function MovimentacoesPage() {
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [minAmount, setMinAmount] = useState('');
@@ -29,6 +30,9 @@ export default function MovimentacoesPage() {
     const list = transactions.filter((tx) => {
       if (query && !tx.description.toLowerCase().includes(query)) return false;
       if (categoryFilter !== 'all' && tx.categoryId !== categoryFilter) return false;
+      if (statusFilter === 'active' && tx.status === 'removed_at_origin') return false;
+      if (statusFilter === 'needs_review' && tx.status !== 'needs_review') return false;
+      if (statusFilter === 'removed' && tx.status !== 'removed_at_origin') return false;
       if (startDate && tx.transactionDate < startDate) return false;
       if (endDate && tx.transactionDate > endDate) return false;
       const absAmt = Math.abs(Number(tx.amount) || 0);
@@ -43,7 +47,7 @@ export default function MovimentacoesPage() {
       if (sortBy === 'amount_asc') return Math.abs(a.amount) - Math.abs(b.amount);
       return b.transactionDate.localeCompare(a.transactionDate);
     });
-  }, [categoryFilter, endDate, maxAmount, minAmount, search, sortBy, startDate, transactions]);
+  }, [categoryFilter, endDate, maxAmount, minAmount, search, sortBy, startDate, statusFilter, transactions]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -89,6 +93,26 @@ export default function MovimentacoesPage() {
                   {cat.name}
                 </option>
               ))}
+            </select>
+          </div>
+
+          <div className="field-group" style={{ minWidth: 175 }}>
+            <label className="field-label" htmlFor="tx-status">
+              Situação
+            </label>
+            <select
+              id="tx-status"
+              className="select"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">Todas</option>
+              <option value="active">Ativas (ignora removidas)</option>
+              <option value="needs_review">Revisar duplicidade</option>
+              <option value="removed">Removidas na origem</option>
             </select>
           </div>
 
@@ -215,6 +239,23 @@ export default function MovimentacoesPage() {
                       <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                         Origem: {tx.source}
                       </div>
+                      {tx.status === 'removed_at_origin' && (
+                        <span className="badge badge-neutral" style={{ marginTop: '0.25rem' }}>
+                          Removida na origem (fora dos totais)
+                        </span>
+                      )}
+                      {tx.status === 'needs_review' && (
+                        <div style={{ marginTop: '0.25rem', display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                          <span className="badge badge-warning">Revisar possível duplicidade</span>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => updateTransaction(tx.id, { status: 'active' })}
+                          >
+                            Marcar revisada
+                          </button>
+                        </div>
+                      )}
                     </td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>

@@ -17,7 +17,7 @@ const EMPTY_DATA = {
   categories: [],
   categoryRules: [],
   budgets: [],
-  preferences: { theme: 'light', meiAnnualLimit: 81000 },
+  preferences: { theme: 'light', meiAnnualLimit: 0 },
   syncInfo: { status: 'idle', lastSync: null, consentExpiresAt: null, transactionsImported: 0 },
   auditLogs: [],
   transactions: [],
@@ -184,6 +184,7 @@ export function FinanceProvider({ children }) {
           ? { description: maskSensitiveData(updates.description) }
           : {}),
         ...(updates.categoryId !== undefined ? { categoryLocked: true } : {}),
+        ...(updates.status !== undefined ? { status: updates.status } : {}),
       };
 
       if (mode === 'demo') {
@@ -438,6 +439,7 @@ export function FinanceProvider({ children }) {
           id: `tx-imp-${Date.now()}-${idx}`,
           accountId,
           description: maskSensitiveData(item.description),
+          status: item.status || 'active',
         }));
         setData((prev) => ({
           ...prev,
@@ -563,6 +565,7 @@ export function FinanceProvider({ children }) {
           transactions: parsed.transactions.map((t) => ({
             ...t,
             description: maskSensitiveData(t.description),
+            status: t.status || 'active',
           })),
         }));
         setNotice({ type: 'success', message: 'Backup restaurado no modo demonstração.' });

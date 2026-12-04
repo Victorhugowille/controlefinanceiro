@@ -7,6 +7,18 @@ export function isInternalTransfer(tx) {
   return tx?.scope === 'transferencia' || tx?.type === 'transfer';
 }
 
+/**
+ * Transações removidas na origem não entram em totais, gráficos, orçamento ou MEI.
+ * Elas continuam visíveis em Movimentações para auditoria, mas não são apagadas sozinhas.
+ */
+export function isActiveTransaction(tx) {
+  return tx?.status !== 'removed_at_origin';
+}
+
+export function needsReview(tx) {
+  return tx?.status === 'needs_review';
+}
+
 export function filterTransactionsByPeriod(transactions, { mode = 'month', month, year, startDate, endDate }) {
   return transactions.filter((tx) => {
     const date = tx.transactionDate;
@@ -40,8 +52,15 @@ export function summarizeTransactions(transactions) {
   let expense = 0;
   let transferTotal = 0;
   let countedCount = 0;
+  let activeCount = 0;
+  let removedCount = 0;
 
   for (const tx of transactions) {
+    if (!isActiveTransaction(tx)) {
+      removedCount += 1;
+      continue;
+    }
+    activeCount += 1;
     const amt = Math.abs(Number(tx.amount) || 0);
     if (isInternalTransfer(tx)) {
       transferTotal += amt;
@@ -60,8 +79,9 @@ export function summarizeTransactions(transactions) {
     expense: round2(expense),
     netBalance: round2(income - expense),
     transferTotal: round2(transferTotal),
-    transactionCount: transactions.length,
+    transactionCount: activeCount,
     countedCount,
+    removedCount,
   };
 }
 
@@ -93,6 +113,7 @@ export function computeMonthlySeries(transactions, monthsBack = 6, referenceMont
   );
 
   for (const tx of transactions) {
+    if (!isActiveTransaction(tx)) continue;
     if (isInternalTransfer(tx)) continue;
     const mk = getMonthKey(tx.transactionDate);
     const bucket = grouped.get(mk);
@@ -113,6 +134,7 @@ export function computeCategoryBreakdown(transactions, categories, targetType = 
   const totals = new Map();
 
   for (const tx of transactions) {
+    if (!isActiveTransaction(tx)) continue;
     if (isInternalTransfer(tx)) continue;
     const isIncome = tx.type === 'income' || Number(tx.amount) > 0;
     if (targetType === 'expense' && isIncome) continue;
@@ -134,7 +156,11 @@ export function computeCategoryBreakdown(transactions, categories, targetType = 
 export function computeBudgetProgress(transactions, budgets, categories, monthKey) {
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
   const monthTxs = transactions.filter(
-    (tx) => !isInternalTransfer(tx) && tx.type === 'expense' && getMonthKey(tx.transactionDate) === monthKey
+    (tx) =>
+      isActiveTransaction(tx) &&
+      !isInternalTransfer(tx) &&
+      tx.type === 'expense' &&
+      getMonthKey(tx.transactionDate) === monthKey
   );
 
   return budgets
@@ -172,6 +198,7 @@ export function computeMeiSummary(transactions, year, annualLimit) {
 
   for (const tx of transactions) {
     if (!tx.transactionDate?.startsWith(yearPrefix)) continue;
+    if (!isActiveTransaction(tx)) continue;
     const amt = Math.abs(Number(tx.amount) || 0);
     if (isInternalTransfer(tx)) {
       transferTotal += amt;

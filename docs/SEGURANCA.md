@@ -22,6 +22,8 @@ Este documento descreve o modelo de ameaças, os controles implementados e as li
 | **XSS e injeção em exportação** | Descrição maliciosa em extrato OFX/CSV/Pluggy | Proibido `dangerouslySetInnerHTML`; React escapa conteúdo por padrão; exportação CSV protege contra *formula injection* (`=`, `+`, `-`, `@`, `\t`, `\r`); CSP restritiva. |
 | **Escalonamento de privilégio no Worker** | Bug no Worker expondo tabela inteira | Worker grava no Supabase usando o próprio **JWT do usuário** (nunca `service_role`), mantendo RLS e `SECURITY INVOKER` ativos. |
 | **Exposição de dados em logs** | Impressão de tokens, extratos, CPF/CNPJ ou valores | Worker registra apenas nome do evento, status e contagem numérica; erros retornam mensagens genéricas em português sem stack trace. |
+| **Duplicidade após mudança de `itemId` ou reimportação** | Renovação do consentimento muda IDs; extrato reimportado com dados alterados | Upsert idempotente preserva categoria manual, atualiza registros alterados e marca `needs_review` quando há duplicidade entre fontes ou `external_id` diferente com mesma descrição. Nada é apagado automaticamente. |
+| **Falha de uma conta na sincronização** | Erro/timeout em uma conta do Pluggy | Processamento isolado por conta; demais contas continuam e o resultado é `partial` com `failedAccounts`. |
 
 ---
 
@@ -39,5 +41,6 @@ O GitHub Pages não permite definir cabeçalhos HTTP personalizados. Por isso, a
 - [x] V4: RLS habilitado e forçado (`FORCE ROW LEVEL SECURITY`) em todas as 8 tabelas para `select`, `insert`, `update` e `delete`, exigindo `auth.uid()` e `aal2`.
 - [x] V4/V13: Worker valida assinatura JWT (JWKS ou HMAC), `exp`, `iss`, `aud`, `aal2` e `ALLOWED_USER_ID`.
 - [x] V5: Validação de tamanho (<= 2 MB) e extensão (`.ofx`, `.csv`), sanitização CSV contra formula injection, ausência de `dangerouslySetInnerHTML`.
+- [x] V5/V13: Deduplicação idempotente por `(user_id, account_id, source, external_id)`, sinalização de `needs_review` sem exclusão automática e tratamento de `removed_at_origin` fora dos totais.
 - [x] V7: Erros genéricos sem stack trace e logs livres de tokens/dados bancários.
 - [x] V14: Lockfile versionado, `npm audit`, Dependabot configurado e verificação automatizada de segredos no CI.

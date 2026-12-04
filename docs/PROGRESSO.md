@@ -9,14 +9,23 @@
 | **0** | Documentação inicial, verificação de limites/docs, riscos e `AGENTS.md` | **Concluída** | Limites verificados em 04/12/2026; `opencode.json` configurado. |
 | **1** | Estrutura base (`frontend/`, `worker/`, `supabase/`, `docs/`) | **Concluída** | Workspaces npm, Vite, Vitest, ESLint, Wrangler, lockfile e 0 vulnerabilidades em produção. |
 | **2** | Interface completa com dados de demonstração | **Concluída** | Todas as telas implementadas com modo Demonstração isolado e 10 testes passando. |
-| **3** | Banco de dados, migrações SQL e testes de RLS | **Concluída** | 3 migrações versionadas, RLS com `aal2` e testes de verificação (execução em Postgres real pendente do projeto Supabase). |
+| **3** | Banco de dados, migrações SQL e testes de RLS | **Concluída** | 4 migrações versionadas (incluindo `004_hardening.sql`), RLS com `aal2` e testes de verificação (execução em Postgres real pendente do projeto Supabase). |
 | **4** | Autenticação PKCE e MFA (TOTP / `aal2`) | **Concluída** | PKCE + HashRouter, sem cadastro público, bloqueio de acesso sem `aal2`, auditoria de login. |
 | **5** | Movimentações, gráficos, categorias, orçamento, MEI e importação OFX/CSV | **Concluída** | Todas as funcionalidades testadas, inclusive trava de categoria manual e fallback de conta manual. |
 | **6** | Backend no Cloudflare Workers | **Concluída** | Validação JWT/MFA (`aal2`), CORS estrito, rate limit, intervalo mínimo e logs minimizados. |
 | **7** | Integração Meu Pluggy e sincronização sem duplicidade | **Concluída** | Endpoints `/auth`, `/items/{id}`, `/accounts`, `/v2/transactions` (cursor), normalização e reconciliação. |
 | **8** | Revisão completa de Segurança e LGPD (`SEGURANCA.md`, `LGPD.md`, `INCIDENTES.md`) | **Concluída** | Documentação OWASP ASVS, ROPA LGPD e plano de resposta conforme Resolução CD/ANPD nº 15/2024. |
 | **9** | Preparação de publicação e CI/CD (GitHub Actions) | **Concluída** | Opção A preparada (`ci-pages.yml`, Dependabot, `check-secrets.mjs`, `README.md`). Aguarda escolha antes de publicar. |
-| **10** | Testes finais e validação completa | Em andamento | Em execução. |
+| **10** | Testes finais e validação completa | **Concluída** | Revisão de status na origem, importação idempotente, MEI sem teto fixo, falha parcial no Worker e CI de Pages reforçado. |
+
+## Registro da Etapa 10 — Revisão Final (04/12/2026)
+- **Situação das transações:** `status` agora é carregado do banco e exibido em Movimentações. `removed_at_origin` fica visível para auditoria, mas é excluída de KPIs, gráficos, orçamento, MEI e contagem; `needs_review` exibe aviso com ação "Marcar revisada". Testes cobrem a exclusão.
+- **Importação:** `importTransactionsBatch` e restauração de backup usam o RPC idempotente `upsert_synced_transactions`, que atualiza registros alterados, preserva categoria travada manualmente, reativa removidos e sinaliza duplicidades entre fontes ou por `external_id` alterado (renovação de `itemId`).
+- **MEI:** removido o valor padrão fixo de 81000 do perfil. A página MEI exige configuração explícita do teto e a migração `004_hardening.sql` ajusta o default. Dados fictícios de demonstração continuam com valor de exemplo.
+- **Worker:** sincronização passou a isolar falhas por conta e retornar `status: "partial"` + `failedAccounts`, continuando as demais contas. Teste novo cobre uma conta com erro e outra com sucesso.
+- **UI/UX:** seletor de situação em Movimentações, aviso de consentimento expirado, seleção de conta manual sempre disponível na importação, sincronização da conta carregada e proteção contra duplo `enroll` de MFA no StrictMode.
+- **CI:** adicionado `actions/configure-pages@v5` antes do artefato do GitHub Pages.
+- **Verificado:** `npm run lint`, `npm test` (15 frontend + 12 worker), `npm run build`, `npm run check:secrets` e `npm audit --omit=dev --audit-level=high` (0 vulnerabilidades).
 
 ## Registro da Etapa 8 e Etapa 9 (04/12/2026)
 - Criados `docs/SEGURANCA.md` (modelo de ameaças, checklist OWASP ASVS e limitações da CSP via meta tag no GitHub Pages), `docs/LGPD.md` (ROPA, minimização, transferência internacional e itens sujeitos a revisão jurídica) e `docs/INCIDENTES.md` (Resolução CD/ANPD nº 15/2024: 3 dias úteis / 6 dias úteis para pequeno porte, registro por 5 anos).
@@ -37,7 +46,7 @@
 - Verificado: `npm run lint`, `npm test` (12 testes frontend + 5 testes worker) e `npm run build`.
 
 ## Registro da Etapa 3 (04/12/2026)
-- Criadas migrações SQL versionadas em `supabase/migrations/`: `001_initial_schema.sql` (8 tabelas com `user_id` -> `auth.users`, índices, restrição única `(user_id, account_id, source, external_id)` e seed automático de categorias padrão), `002_rls_policies.sql` (RLS habilitado e forçado com `select/insert/update/delete` exigindo `auth.uid() = user_id` e `aal2`) e `003_sync_rpc.sql` (upsert idempotente preservando `category_locked`).
+- Criadas migrações SQL versionadas em `supabase/migrations/`: `001_initial_schema.sql` (8 tabelas com `user_id` -> `auth.users`, índices, restrição única `(user_id, account_id, source, external_id)` e seed automático de categorias padrão), `002_rls_policies.sql` (RLS habilitado e forçado com `select/insert/update/delete` exigindo `auth.uid() = user_id` e `aal2`), `003_sync_rpc.sql` (upsert idempotente preservando `category_locked`) e, na Etapa 10, `004_hardening.sql` (default MEI sem valor fixo, índice de status e detecção de duplicidade por `external_id` alterado).
 - Criados `supabase/tests/rls_verification.sql` e `worker/test/rls-migrations.test.js` (validação estrutural das políticas e simulação de acesso anon/aal1/outro usuário/aal2).
 - Verificado: `npm run lint`, `npm test` (9 frontend + 5 worker) e `npm run build`. Execução direta em PostgreSQL real pendente (Docker daemon indisponível localmente; rodar `rls_verification.sql` no SQL Editor do Supabase ao criar o projeto).
 

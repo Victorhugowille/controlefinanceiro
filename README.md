@@ -35,6 +35,7 @@ Painel financeiro privado de usuário único para acompanhar entradas, saídas, 
    - `001_initial_schema.sql`
    - `002_rls_policies.sql`
    - `003_sync_rpc.sql`
+   - `004_hardening.sql`
 6. (Opcional recomendado) Execute `supabase/tests/rls_verification.sql` no SQL Editor para comprovar no banco real que `anon`, `aal1` e outro usuário não acessam nenhuma linha.
 7. Copie `frontend/.env.example` para `frontend/.env.local` e preencha apenas:
    - `VITE_SUPABASE_URL`
@@ -76,6 +77,12 @@ Painel financeiro privado de usuário único para acompanhar entradas, saídas, 
 - A autorização dura **1 ano** (`consentExpiresAt`).
 - A compatibilidade específica de **Sicredi PJ (MEI)** pelo caminho gratuito deve ser validada conforme o roteiro e modelo de e-mail em `docs/PENDENCIAS_MANUAIS.md`.
 - Caso não seja compatível, a página **Importar OFX/CSV** funciona de forma completa e independente.
+
+### Comportamentos importantes
+- **Teto MEI:** não há valor fixo no código. Ao abrir **MEI**, informe o limite anual aplicável ao seu enquadramento; ele fica salvo nas preferências do seu perfil.
+- **Removidas na origem:** transações que deixaram de existir no banco ficam marcadas como `removed_at_origin`, continuam visíveis em **Movimentações** para auditoria e são excluídas dos totais, gráficos, orçamento e MEI.
+- **Revisar duplicidade:** quando a mesma movimentação aparece com outra origem (Pluggy x OFX/CSV) ou com `external_id` alterado após renovação do `itemId`, o sistema marca `needs_review`. Nada é apagado automaticamente; use **Marcar revisada** após conferir.
+- **Falha parcial:** se uma conta do Pluggy falhar, as demais continuam sendo sincronizadas e o status retornado é `partial` com a quantidade de contas com falha.
 
 ---
 

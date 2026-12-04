@@ -109,7 +109,14 @@ export default function ConfiguracoesPage() {
               </strong>
             </div>
 
-            {consentDaysLeft !== null && consentDaysLeft <= 30 && (
+            {consentDaysLeft !== null && consentDaysLeft <= 0 && (
+              <div className="alert alert-danger" role="alert">
+                O consentimento Open Finance está expirado. Renove a autorização no portal Meu
+                Pluggy para voltar a sincronizar.
+              </div>
+            )}
+
+            {consentDaysLeft !== null && consentDaysLeft > 0 && consentDaysLeft <= 30 && (
               <div className="alert alert-warning" role="alert">
                 Seu consentimento Open Finance expira em {consentDaysLeft} dias. Renove diretamente
                 no portal Meu Pluggy antes do vencimento para evitar interrupções.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { KeyRound, ShieldCheck, Wallet } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext.jsx';
@@ -131,14 +131,15 @@ export function MfaEnrollPage() {
   const [secret, setSecret] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const enrollStartedRef = useRef(false);
 
   useEffect(() => {
-    if (!supabase) return;
-    let active = true;
+    if (!supabase || enrollStartedRef.current) return;
+    // Evita duplo enroll no StrictMode (efeitos executados duas vezes em desenvolvimento).
+    enrollStartedRef.current = true;
     supabase.auth.mfa
       .enroll({ factorType: 'totp', friendlyName: 'Autenticador Principal' })
       .then(({ data, error: enrollErr }) => {
-        if (!active) return;
         if (enrollErr) {
           setError('Não foi possível iniciar o cadastro do MFA.');
           return;
@@ -147,9 +148,6 @@ export function MfaEnrollPage() {
         setQrCode(data.totp.qr_code);
         setSecret(data.totp.secret);
       });
-    return () => {
-      active = false;
-    };
   }, []);
 
   const handleConfirm = async (e) => {

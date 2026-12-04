@@ -14,7 +14,7 @@ export function validateImportFile(file) {
     };
   }
   const lower = (file.name || '').toLowerCase();
-  if (!lower.endsWith('.ofx') && !lower.endsWith('.csv') && !lower.endsWith('.txt')) {
+  if (!lower.endsWith('.ofx') && !lower.endsWith('.csv')) {
     return {
       valid: false,
       error: 'Formato inválido. Envie apenas extratos .ofx ou .csv.',
@@ -259,23 +259,26 @@ export function parseCsvText(text, options = {}) {
 /**
  * Classifica transações importadas comparando com registros existentes:
  * - 'exact': mesmo externalId + source + accountId (ignorar automaticamente)
- * - 'possible_duplicate': outra origem (ex.: Pluggy vs OFX/CSV) na mesma data e mesmo valor
- *   (sinalizada para revisão manual, sem apagar sozinho)
+ * - 'possible_duplicate': outra origem na mesma data/valor ou mesmo externalId
+ *   alterado com mesma descrição (ex.: renovação do itemId no Pluggy);
+ *   sinalizada para revisão manual, sem apagar sozinho.
  * - 'new': pronta para importar
+ * Transações removidas na origem não bloqueiam uma nova importação.
  */
 export function classifyImportedTransactions(incoming, existingTransactions, targetAccountId) {
-  const exactSet = new Set(
-    existingTransactions
-      .filter((tx) => tx.accountId === targetAccountId)
-      .map((tx) => `${tx.source}:${tx.externalId}`)
+  const activeExisting = existingTransactions.filter(
+    (tx) => tx.accountId === targetAccountId && tx.status !== 'removed_at_origin'
   );
 
-  const crossSourceIndex = new Map();
-  for (const tx of existingTransactions) {
-    if (tx.accountId !== targetAccountId) continue;
+  const exactSet = new Set(
+    activeExisting.map((tx) => `${tx.source}:${tx.externalId}`)
+  );
+
+  const duplicateIndex = new Map();
+  for (const tx of activeExisting) {
     const key = `${tx.transactionDate}|${Number(tx.amount).toFixed(2)}`;
-    if (!crossSourceIndex.has(key)) crossSourceIndex.set(key, []);
-    crossSourceIndex.get(key).push(tx);
+    if (!duplicateIndex.has(key)) duplicateIndex.set(key, []);
+    duplicateIndex.get(key).push(tx);
   }
 
   return incoming.map((item) => {
@@ -285,14 +288,20 @@ export function classifyImportedTransactions(incoming, existingTransactions, tar
     }
 
     const crossKey = `${item.transactionDate}|${Number(item.amount).toFixed(2)}`;
-    const candidates = crossSourceIndex.get(crossKey) || [];
-    const differentSourceMatch = candidates.find((c) => c.source !== item.source);
-    if (differentSourceMatch) {
+    const candidates = duplicateIndex.get(crossKey) || [];
+    const duplicateMatch = candidates.find(
+      (c) =>
+        c.source !== item.source ||
+        (c.externalId !== item.externalId &&
+          String(c.description || '').toLowerCase() ===
+            String(item.description || '').toLowerCase())
+    );
+    if (duplicateMatch) {
       return {
         ...item,
         importStatus: 'possible_duplicate',
         selected: false,
-        conflictWith: differentSourceMatch,
+        conflictWith: duplicateMatch,
       };
     }
 

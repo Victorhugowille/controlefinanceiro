@@ -324,4 +324,105 @@ describe('Normalização e Sincronização Meu Pluggy', () => {
     expect(loggedText).not.toContain('4200');
     infoSpy.mockRestore();
   });
+
+  it('retorna status partial quando uma conta falha e continua processando as demais', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const rpcPayloads = [];
+
+    const mockFetch = vi.fn(async (url, init = {}) => {
+      const target = String(url);
+      if (target.includes('/rest/v1/sync_history?select=')) {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      if (target === 'https://api.pluggy.ai/auth') {
+        return new Response(JSON.stringify({ apiKey: 'pluggy-api-key' }), { status: 200 });
+      }
+      if (target === 'https://api.pluggy.ai/items/item-1') {
+        return new Response(
+          JSON.stringify({ id: 'item-1', status: 'UPDATED', consentExpiresAt: null }),
+          { status: 200 }
+        );
+      }
+      if (target === 'https://api.pluggy.ai/accounts?itemId=item-1') {
+        return new Response(
+          JSON.stringify({
+            results: [
+              { id: 'pluggy-acc-ok', name: 'Sicredi OK', type: 'BANK' },
+              { id: 'pluggy-acc-fail', name: 'Sicredi Falha', type: 'BANK' },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (target.includes('/rest/v1/accounts?select=')) {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      if (target.includes('/rest/v1/accounts?on_conflict=') && init.method === 'POST') {
+        const body = JSON.parse(init.body);
+        const externalId = body[0].external_id;
+        return new Response(JSON.stringify([{ id: `db-${externalId}` }]), { status: 201 });
+      }
+      if (target.includes('/rest/v1/categories?')) {
+        return new Response(JSON.stringify([{ id: 'cat-outros', name: 'Outros', type: 'expense' }]), {
+          status: 200,
+        });
+      }
+      if (target.includes('/rest/v1/category_rules?')) {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      if (target === 'https://api.pluggy.ai/v2/transactions?accountId=pluggy-acc-ok') {
+        return new Response(
+          JSON.stringify({
+            results: [
+              {
+                id: 'tx-ok',
+                date: '2026-12-01T12:00:00Z',
+                amount: 100,
+                description: 'ENTRADA OK',
+              },
+            ],
+            next: null,
+          }),
+          { status: 200 }
+        );
+      }
+      if (target === 'https://api.pluggy.ai/v2/transactions?accountId=pluggy-acc-fail') {
+        return new Response(JSON.stringify({ message: 'falha temporária' }), { status: 500 });
+      }
+      if (target.endsWith('/rest/v1/rpc/upsert_synced_transactions')) {
+        const body = JSON.parse(init.body);
+        rpcPayloads.push(...body.rows_json);
+        return new Response(JSON.stringify(body.rows_json.length), { status: 200 });
+      }
+      if (target.includes('/rest/v1/transactions?select=id,external_id,status')) {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      if (target.endsWith('/rest/v1/sync_history') || target.endsWith('/rest/v1/audit_log')) {
+        return new Response('', { status: 201 });
+      }
+      return new Response('{}', { status: 200 });
+    });
+
+    const worker = createWorkerHandler({ fetch: mockFetch });
+    const token = await mintJwt();
+
+    const res = await worker.fetch(
+      new Request('https://worker.example/sync', {
+        method: 'POST',
+        headers: {
+          Origin: 'https://usuario.github.io',
+          Authorization: `Bearer ${token}`,
+        },
+      }),
+      BASE_ENV
+    );
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.status).toBe('partial');
+    expect(body.failedAccounts).toBe(1);
+    expect(body.imported).toBe(1);
+    expect(rpcPayloads).toHaveLength(1);
+    errorSpy.mockRestore();
+  });
 });

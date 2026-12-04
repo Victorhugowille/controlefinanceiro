@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileUp } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import { useFinance } from '../context/FinanceContext.jsx';
@@ -18,6 +18,16 @@ export default function ImportarPage() {
   const [previewRows, setPreviewRows] = useState([]);
   const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (
+      selectedAccountId !== 'manual-account' &&
+      data.accounts.length > 0 &&
+      !data.accounts.some((acc) => acc.id === selectedAccountId)
+    ) {
+      setSelectedAccountId(data.accounts[0].id);
+    }
+  }, [data.accounts, selectedAccountId]);
 
   const categoryMap = useMemo(
     () => new Map(data.categories.map((c) => [c.id, c])),
@@ -110,15 +120,12 @@ export default function ImportarPage() {
               value={selectedAccountId}
               onChange={(e) => setSelectedAccountId(e.target.value)}
             >
-              {data.accounts.length > 0 ? (
-                data.accounts.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name}
-                  </option>
-                ))
-              ) : (
-                <option value="manual-account">Sicredi PJ MEI (Importação Manual)</option>
-              )}
+              <option value="manual-account">Sicredi PJ MEI (Importação Manual)</option>
+              {data.accounts.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.name}
+                </option>
+              ))}
             </select>
           </div>
 

@@ -6,7 +6,7 @@ import { computeMeiSummary } from '../lib/finance.js';
 import { formatCurrencyBRL, formatDateBR } from '../lib/formatters.js';
 
 export default function MeiPage() {
-  const { data, updatePreferences, updateTransaction } = useFinance();
+  const { data, updatePreferences, updateTransaction, setNotice } = useFinance();
   const availableYears = useMemo(() => {
     const set = new Set(data.transactions.map((t) => t.transactionDate?.slice(0, 4)).filter(Boolean));
     const list = Array.from(set).sort().reverse();
@@ -14,7 +14,9 @@ export default function MeiPage() {
   }, [data.transactions]);
 
   const [selectedYear, setSelectedYear] = useState(() => availableYears[0]);
-  const [limitInput, setLimitInput] = useState(String(data.preferences?.meiAnnualLimit ?? 81000));
+  const [limitInput, setLimitInput] = useState(() =>
+    data.preferences?.meiAnnualLimit ? String(data.preferences.meiAnnualLimit) : ''
+  );
   const activeYear = availableYears.includes(selectedYear) ? selectedYear : availableYears[0];
 
   useEffect(() => {
@@ -28,7 +30,7 @@ export default function MeiPage() {
       computeMeiSummary(
         data.transactions,
         activeYear,
-        data.preferences?.meiAnnualLimit ?? 81000
+        data.preferences?.meiAnnualLimit ?? 0
       ),
     [activeYear, data.preferences?.meiAnnualLimit, data.transactions]
   );
@@ -41,8 +43,16 @@ export default function MeiPage() {
   const handleSaveLimit = async (e) => {
     e.preventDefault();
     const numeric = Number(limitInput);
-    if (!Number.isFinite(numeric) || numeric <= 0) return;
+    if (!Number.isFinite(numeric) || numeric <= 0) {
+      setNotice({
+        type: 'warning',
+        message:
+          'Informe um limite anual maior que zero. O teto do MEI não é fixado no código: use o valor aplicável ao seu enquadramento.',
+      });
+      return;
+    }
     await updatePreferences({ meiAnnualLimit: numeric });
+    setNotice({ type: 'success', message: 'Limite anual do MEI atualizado.' });
   };
 
   return (
@@ -58,6 +68,13 @@ export default function MeiPage() {
           </div>
           <Building2 size={20} color="var(--brand-primary)" aria-hidden="true" />
         </div>
+
+        {!data.preferences?.meiAnnualLimit && (
+          <div className="alert alert-warning" role="alert" style={{ marginBottom: '1rem' }}>
+            O teto anual do MEI ainda não foi configurado. Informe abaixo o valor aplicável ao seu
+            enquadramento; ele não é fixado no código.
+          </div>
+        )}
 
         <form onSubmit={handleSaveLimit} className="filters-row">
           <div className="field-group" style={{ minWidth: 120 }}>
@@ -90,6 +107,7 @@ export default function MeiPage() {
               className="input"
               value={limitInput}
               onChange={(e) => setLimitInput(e.target.value)}
+              placeholder="Informe o teto anual"
               required
             />
           </div>
@@ -114,8 +132,13 @@ export default function MeiPage() {
               <strong>{formatCurrencyBRL(meiSummary.revenueEmpresa)}</strong>
             </span>
             <span className="tabular-nums">
-              Teto: <strong>{formatCurrencyBRL(meiSummary.annualLimit)}</strong> (
-              {meiSummary.percentage.toFixed(1)}%)
+              Teto:{' '}
+              <strong>
+                {meiSummary.annualLimit > 0
+                  ? formatCurrencyBRL(meiSummary.annualLimit)
+                  : 'não configurado'}
+              </strong>
+              {meiSummary.annualLimit > 0 ? ` (${meiSummary.percentage.toFixed(1)}%)` : ''}
             </span>
           </div>
           <div

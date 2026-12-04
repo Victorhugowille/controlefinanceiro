@@ -18,8 +18,9 @@ Este arquivo reúne tudo o que depende exclusivamente de você (criação de con
 6. Em **Project Settings → API**:
    - Copie a **Project URL** (`VITE_SUPABASE_URL`) e a chave pública **`anon` / `publishable`** (`VITE_SUPABASE_ANON_KEY`).
    - **Nunca** coloque a `service_role` key no frontend.
-7. Execute as migrações SQL da pasta `supabase/migrations/` no **SQL Editor** do Supabase (ou via CLI quando configurada).
+7. Execute as migrações SQL da pasta `supabase/migrations/` no **SQL Editor** do Supabase, na ordem `001`, `002`, `003` e `004`.
 8. No primeiro acesso ao sistema publicado/local, conclua o cadastro do **MFA (TOTP)** com seu aplicativo autenticador (ex.: Aegis, Google Authenticator, 1Password).
+9. Na página **MEI**, informe o teto anual aplicável ao seu enquadramento. Ele não vem fixo no código e fica salvo nas preferências do perfil.
 
 ---
 
@@ -37,7 +38,7 @@ Este arquivo reúne tudo o que depende exclusivamente de você (criação de con
    npx wrangler secret put PLUGGY_CLIENT_SECRET
    npx wrangler secret put PLUGGY_ITEM_ID
    ```
-   *(Nota: se usar verificação assimétrica JWKS em vez de HMAC legado, detalharemos em `README.md` quando o Worker estiver pronto).*
+   *Projetos modernos do Supabase usam JWKS público automaticamente; se o seu projeto usar assinatura HS256 legada, cadastre também `SUPABASE_JWT_SECRET`.*
 
 ---
 

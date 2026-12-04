@@ -29,7 +29,8 @@
    - Portabilidade/exportação (CSV protegido contra injeção de fórmulas e Backup JSON em `Configurações`).
    - Eliminação completa (`Apagar todos os dados financeiros` em `Configurações`).
    - Revogação de consentimento bancário (orientação e link direto para `meu.pluggy.ai`).
-5. **Página de Privacidade:** `/privacidade` em linguagem simples, acessível antes e depois do login.
+5. **Rastreabilidade sem exclusão automática:** transações removidas na origem permanecem visíveis com status próprio, mas fora dos totais; possíveis duplicidades ficam em `needs_review` até conferência manual.
+6. **Página de Privacidade:** `/privacidade` em linguagem simples, acessível antes e depois do login.
 
 ---
 

@@ -10,6 +10,7 @@ import {
   computePercentageDelta,
   filterTransactionsByPeriod,
   getPreviousMonthKey,
+  isActiveTransaction,
   summarizeTransactions,
 } from '../lib/finance.js';
 import { formatCurrencyBRL, formatDateBR, getMonthKey } from '../lib/formatters.js';
@@ -52,6 +53,11 @@ export default function DashboardPage() {
   );
 
   const summary = useMemo(() => summarizeTransactions(filteredTransactions), [filteredTransactions]);
+
+  const visibleTransactions = useMemo(
+    () => filteredTransactions.filter(isActiveTransaction),
+    [filteredTransactions]
+  );
 
   const previousSummary = useMemo(() => {
     if (periodMode !== 'month') return null;
@@ -216,6 +222,9 @@ export default function DashboardPage() {
           <div className="kpi-value tabular-nums">{summary.transactionCount}</div>
           <span className="kpi-delta">
             Transferências internas excluídas dos totais ({formatCurrencyBRL(summary.transferTotal)})
+            {summary.removedCount > 0
+              ? ` · ${summary.removedCount} removida(s) na origem ignorada(s)`
+              : ''}
           </span>
         </article>
       </section>
@@ -265,7 +274,7 @@ export default function DashboardPage() {
               </tr>
             </thead>
             <tbody>
-              {filteredTransactions.slice(0, 6).map((tx) => {
+              {visibleTransactions.slice(0, 6).map((tx) => {
                 const cat = categoryMap.get(tx.categoryId);
                 const acc = accountMap.get(tx.accountId);
                 return (
@@ -290,7 +299,7 @@ export default function DashboardPage() {
                   </tr>
                 );
               })}
-              {filteredTransactions.length === 0 && (
+              {visibleTransactions.length === 0 && (
                 <tr>
                   <td colSpan={5} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
                     Nenhuma movimentação encontrada para este período.

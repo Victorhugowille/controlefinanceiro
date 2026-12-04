@@ -105,51 +105,80 @@ export function createWorkerHandler(deps = {}) {
           const perAccountMaxPages = Math.max(2, Math.floor(20 / Math.max(1, pluggyAccounts.length)));
           let totalImported = 0;
           let anyTruncated = false;
+          let failedAccounts = 0;
+          let processedAccounts = 0;
+          let lastAccountError = null;
 
           for (const rawAcc of pluggyAccounts) {
-            const normAcc = normalizePluggyAccount(rawAcc);
-            const dbAccountId = await supa.reconcileAndUpsertAccount(
-              auth.userId,
-              normAcc,
-              existingAccounts
-            );
-            if (!dbAccountId) continue;
-
-            const txPageResult = await fetchPluggyTransactionsCursor(
-              apiKey,
-              rawAcc.id,
-              { maxPages: perAccountMaxPages },
-              fetchFn
-            );
-            if (txPageResult.truncated) anyTruncated = true;
-
-            const normalizedRows = txPageResult.results
-              .filter((t) => t.date)
-              .map((t) =>
-                normalizePluggyTransaction(
-                  t,
-                  { dbId: dbAccountId, accountType: normAcc.accountType },
-                  rules,
-                  defaultCatIds
-                )
+            try {
+              const normAcc = normalizePluggyAccount(rawAcc);
+              const dbAccountId = await supa.reconcileAndUpsertAccount(
+                auth.userId,
+                normAcc,
+                existingAccounts
               );
+              if (!dbAccountId) {
+                failedAccounts += 1;
+                continue;
+              }
 
-            const imported = await supa.upsertTransactionsBatch(normalizedRows);
-            totalImported += imported;
+              const txPageResult = await fetchPluggyTransactionsCursor(
+                apiKey,
+                rawAcc.id,
+                { maxPages: perAccountMaxPages },
+                fetchFn
+              );
+              if (txPageResult.truncated) anyTruncated = true;
 
-            if (!txPageResult.truncated && normalizedRows.length > 0) {
-              const minDate = normalizedRows
-                .map((r) => r.transaction_date)
-                .sort()[0];
-              await supa.markRemovedAtOrigin(
-                dbAccountId,
-                normalizedRows.map((r) => r.external_id),
-                minDate
+              const normalizedRows = txPageResult.results
+                .filter((t) => t.date)
+                .map((t) =>
+                  normalizePluggyTransaction(
+                    t,
+                    { dbId: dbAccountId, accountType: normAcc.accountType },
+                    rules,
+                    defaultCatIds
+                  )
+                );
+
+              const imported = await supa.upsertTransactionsBatch(normalizedRows);
+              totalImported += imported;
+              processedAccounts += 1;
+
+              if (!txPageResult.truncated && normalizedRows.length > 0) {
+                const minDate = normalizedRows
+                  .map((r) => r.transaction_date)
+                  .sort()[0];
+                await supa.markRemovedAtOrigin(
+                  dbAccountId,
+                  normalizedRows.map((r) => r.external_id),
+                  minDate
+                );
+              }
+            } catch (accountErr) {
+              failedAccounts += 1;
+              lastAccountError = accountErr;
+              console.error(
+                JSON.stringify({
+                  event: 'account_sync_failed',
+                  code: accountErr.code || 'ACCOUNT_SYNC_ERROR',
+                })
               );
             }
           }
 
-          const syncStatus = anyTruncated ? 'partial' : 'success';
+          // Se nenhuma conta pôde ser processada, propaga o erro original.
+          if (pluggyAccounts.length > 0 && processedAccounts === 0) {
+            throw (
+              lastAccountError ||
+              Object.assign(new Error('Nenhuma conta pôde ser sincronizada.'), {
+                code: 'PLUGGY_ACCOUNTS_UNAVAILABLE',
+                status: 502,
+              })
+            );
+          }
+
+          const syncStatus = anyTruncated || failedAccounts > 0 ? 'partial' : 'success';
           await supa.recordSyncHistory(auth.userId, {
             status: syncStatus,
             transactions_imported: totalImported,
@@ -161,13 +190,21 @@ export function createWorkerHandler(deps = {}) {
             `Sincronização (${syncStatus}): ${totalImported} registros processados`
           );
 
-          console.info(JSON.stringify({ event: 'sync_completed', status: syncStatus, count: totalImported }));
+          console.info(
+            JSON.stringify({
+              event: 'sync_completed',
+              status: syncStatus,
+              count: totalImported,
+              failedAccounts,
+            })
+          );
 
           return jsonResponse(
             {
               ok: true,
               status: syncStatus,
               imported: totalImported,
+              failedAccounts,
               consentExpiresAt: item.consentExpiresAt,
             },
             200,
