@@ -1,0 +1,52 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "read": {
+      "*": "allow",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "**/.env": "deny",
+      "**/.env.*": "deny",
+      "*.dev.vars": "deny",
+      "*.dev.vars.*": "deny",
+      "**/.dev.vars": "deny",
+      "**/.dev.vars.*": "deny",
+      "*.pem": "deny",
+      "*.key": "deny",
+      "*.p12": "deny",
+      "**/secrets/**": "deny",
+      "**/backups/**": "deny",
+      "*.env.example": "allow",
+      "**/*.env.example": "allow",
+      "*.dev.vars.example": "allow",
+      "**/*.dev.vars.example": "allow"
+    },
+    "edit": {
+      "*": "allow",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "**/.env": "deny",
+      "**/.env.*": "deny",
+      "*.dev.vars": "deny",
+      "*.dev.vars.*": "deny",
+      "**/.dev.vars": "deny",
+      "**/.dev.vars.*": "deny",
+      "*.env.example": "allow",
+      "**/*.env.example": "allow",
+      "*.dev.vars.example": "allow",
+      "**/*.dev.vars.example": "allow"
+    },
+    "bash": {
+      "*": "allow",
+      "cat *.env*": "deny",
+      "cat *.dev.vars*": "deny",
+      "Get-Content *.env*": "deny",
+      "Get-Content *.dev.vars*": "deny",
+      "type *.env*": "deny",
+      "type *.dev.vars*": "deny",
+      "printenv*": "deny",
+      "env": "deny",
+      "Get-ChildItem Env:*": "deny"
+    }
+  }
+}
