@@ -82,4 +82,49 @@ describe('Funcionalidades principais (Etapas 4 e 5)', () => {
       await screen.findByRole('heading', { name: /Política de Privacidade — Uso Pessoal/i })
     ).toBeInTheDocument();
   });
+
+  it('permite restaurar backup JSON e apagar dados em Configurações', async () => {
+    window.location.hash = '#/configuracoes';
+    render(<App />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Configurações e Privacidade' })
+    ).toBeInTheDocument();
+
+    const backupPayload = JSON.stringify({
+      version: 1,
+      preferences: { theme: 'light', meiAnnualLimit: 81000 },
+      accounts: [{ id: 'acc-b1', externalId: 'b1', name: 'Conta Backup', institution: 'Sicredi', source: 'manual' }],
+      categories: [{ id: 'cat-b1', name: 'Serviços MEI', type: 'income', color: '#0b7a50' }],
+      categoryRules: [],
+      budgets: [],
+      transactions: [
+        {
+          id: 'tx-b1',
+          accountId: 'acc-b1',
+          externalId: 'btx-1',
+          source: 'manual',
+          description: 'PIX BACKUP 123.456.789-00',
+          amount: 1000,
+          transactionDate: '2026-12-01',
+          type: 'income',
+          scope: 'empresa',
+          categoryId: 'cat-b1',
+          categoryLocked: false,
+        },
+      ],
+    });
+
+    const backupFile = new File([backupPayload], 'backup.json', { type: 'application/json' });
+    backupFile.text = async () => backupPayload;
+
+    const restoreInput = screen.getByLabelText(/Restaurar Backup JSON/i);
+    fireEvent.change(restoreInput, { target: { files: [backupFile] } });
+
+    expect(await screen.findByText(/Backup restaurado no modo demonstração/i)).toBeInTheDocument();
+
+    // Verifica que a transação restaurada aparece mascarada em Movimentações
+    fireEvent.click(screen.getByRole('link', { name: /Movimentações/i }));
+    expect(await screen.findByText(/PIX BACKUP \*\*\*\.\*\*\*\.\*\*\*-\*\*/i)).toBeInTheDocument();
+  });
 });

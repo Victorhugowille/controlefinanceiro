@@ -1,0 +1,104 @@
+# Meu Controle Financeiro (Sicredi PJ MEI)
+
+Painel financeiro privado de usuário único para acompanhar entradas, saídas, orçamento por categoria e faturamento anual MEI, com custo zero, autenticação forte (MFA TOTP / `aal2`), proteção de dados (LGPD) e integração opcional via Meu Pluggy ou importação OFX/CSV.
+
+---
+
+## 1. Visão Geral da Arquitetura
+- **Frontend (`frontend/`):** React + Vite + JavaScript puro (`.js`/`.jsx`), `HashRouter`, Recharts, Lucide React, CSS moderno (temas claro/escuro).
+- **Banco e Autenticação (`supabase/`):** PostgreSQL com Row Level Security (RLS) exigindo `auth.uid()` e MFA (`aal2`), cadastro público desativado.
+- **Backend (`worker/`):** Cloudflare Worker validando JWT (`aal2` + `ALLOWED_USER_ID`), CORS restrito, rate limit e sincronização segura com o Meu Pluggy.
+- **Modo Demonstração:** dados 100% fictícios isolados em memória, com aviso visível `DEMONSTRAÇÃO` quando não conectado ao Supabase.
+
+---
+
+## 2. Pré-requisitos e Instalação Local
+1. Instale **Node.js 22+** e **Git**.
+2. Na raiz do projeto, instale todas as dependências:
+   ```bash
+   npm ci
+   ```
+3. Para testar localmente no **Modo Demonstração** (sem precisar criar contas ainda):
+   ```bash
+   npm run dev
+   ```
+   Abra o endereço exibido no terminal (ex.: `http://localhost:5173`).
+
+---
+
+## 3. Configurando o Supabase (Gratuito — Região `sa-east-1`)
+1. Crie um projeto gratuito em [supabase.com](https://supabase.com) escolhendo a região **South America (São Paulo) — `sa-east-1`**.
+2. Em **Authentication → Sign In / Up**, **desative** o cadastro público (*Allow new users to sign up = OFF*).
+3. Em **Authentication → Multi-Factor Authentication**, habilite **TOTP (App Authenticator)**.
+4. Em **Authentication → Users**, crie o seu único usuário com e-mail e senha forte. Anote o **User UID**.
+5. No **SQL Editor**, execute na ordem os arquivos em `supabase/migrations/`:
+   - `001_initial_schema.sql`
+   - `002_rls_policies.sql`
+   - `003_sync_rpc.sql`
+6. (Opcional recomendado) Execute `supabase/tests/rls_verification.sql` no SQL Editor para comprovar no banco real que `anon`, `aal1` e outro usuário não acessam nenhuma linha.
+7. Copie `frontend/.env.example` para `frontend/.env.local` e preencha apenas:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY` (chave pública `anon` / `publishable`)
+   - `VITE_WORKER_URL` (após publicar o Worker)
+
+### Sobre a Pausa de 7 Dias e Backups no Plano Gratuito
+- **Pausa automática:** projetos gratuitos sem tráfego por 7 dias são pausados sem perda de dados. Basta abrir o painel do Supabase e clicar em **Restore project**.
+- **Backups manuais:** o plano gratuito não faz backup automático. Use **Configurações → Exportar Backup JSON** periodicamente e guarde o arquivo em local seguro (nunca no Git). Para testar a restauração, use **Configurações → Restaurar Backup JSON** (pode ser testado primeiro no Modo Demonstração).
+
+---
+
+## 4. Configurando o Cloudflare Workers (Backend Gratuito)
+1. Entre na pasta `worker/` e autentique no Wrangler:
+   ```bash
+   cd worker
+   npx wrangler login
+   ```
+2. Cadastre os segredos diretamente pelo terminal (nunca em arquivos versionados):
+   ```bash
+   npx wrangler secret put SUPABASE_URL
+   npx wrangler secret put SUPABASE_ANON_KEY
+   npx wrangler secret put ALLOWED_USER_ID
+   npx wrangler secret put ALLOWED_ORIGIN
+   npx wrangler secret put PLUGGY_CLIENT_ID
+   npx wrangler secret put PLUGGY_CLIENT_SECRET
+   npx wrangler secret put PLUGGY_ITEM_ID
+   ```
+   *(Se o seu projeto Supabase usar assinatura HS256 legada, cadastre também `SUPABASE_JWT_SECRET`; projetos modernos usam JWKS público automaticamente).*
+3. Publique o Worker:
+   ```bash
+   npx wrangler deploy
+   ```
+
+---
+
+## 5. Conectando o Meu Pluggy (Uso Pessoal) e Sicredi PJ
+- O Meu Pluggy é gratuito para **uso estritamente pessoal** (até 5 conexões) e **atualiza automaticamente a cada 24h** (o botão no painel apenas busca o que o Meu Pluggy já sincronizou).
+- A autorização dura **1 ano** (`consentExpiresAt`).
+- A compatibilidade específica de **Sicredi PJ (MEI)** pelo caminho gratuito deve ser validada conforme o roteiro e modelo de e-mail em `docs/PENDENCIAS_MANUAIS.md`.
+- Caso não seja compatível, a página **Importar OFX/CSV** funciona de forma completa e independente.
+
+---
+
+## 6. Publicação (Opção A vs Opção B)
+- **Opção A (GitHub Pages — preparada em `.github/workflows/ci-pages.yml`):** requer repositório **público** no GitHub Free. Configure no GitHub (**Settings → Secrets and variables → Actions → Variables**) as variáveis públicas `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_WORKER_URL` e `ENABLE_GITHUB_PAGES=true`.
+- **Opção B (Repositório privado no Cloudflare):** hospede os arquivos estáticos de `frontend/dist` diretamente no Cloudflare Workers Static Assets (custo zero).
+
+---
+
+## 7. Comandos de Verificação
+```bash
+npm run lint
+npm test
+npm run build
+node scripts/check-secrets.mjs
+npm audit --omit=dev
+```
+
+---
+
+## 8. Documentação Complementar
+- `docs/SEGURANCA.md` — Modelo de ameaças, OWASP ASVS e limitações da CSP.
+- `docs/LGPD.md` — Registro das operações de tratamento, minimização e retenção.
+- `docs/INCIDENTES.md` — Plano de resposta (Resolução CD/ANPD nº 15/2024).
+- `docs/CUSTOS.md` — Limites dos planos gratuitos verificados em 04/12/2026.
+- `docs/PENDENCIAS_MANUAIS.md` — Passo a passo manual e e-mail para o suporte Pluggy.

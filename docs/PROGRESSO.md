@@ -14,9 +14,15 @@
 | **5** | Movimentações, gráficos, categorias, orçamento, MEI e importação OFX/CSV | **Concluída** | Todas as funcionalidades testadas, inclusive trava de categoria manual e fallback de conta manual. |
 | **6** | Backend no Cloudflare Workers | **Concluída** | Validação JWT/MFA (`aal2`), CORS estrito, rate limit, intervalo mínimo e logs minimizados. |
 | **7** | Integração Meu Pluggy e sincronização sem duplicidade | **Concluída** | Endpoints `/auth`, `/items/{id}`, `/accounts`, `/v2/transactions` (cursor), normalização e reconciliação. |
-| **8** | Revisão completa de Segurança e LGPD (`SEGURANCA.md`, `LGPD.md`, `INCIDENTES.md`) | Em andamento | Em execução. |
-| **9** | Preparação de publicação e CI/CD (GitHub Actions) | Pendente | Perguntar Opção A vs Opção B antes de publicar. |
-| **10** | Testes finais e validação completa | Pendente | — |
+| **8** | Revisão completa de Segurança e LGPD (`SEGURANCA.md`, `LGPD.md`, `INCIDENTES.md`) | **Concluída** | Documentação OWASP ASVS, ROPA LGPD e plano de resposta conforme Resolução CD/ANPD nº 15/2024. |
+| **9** | Preparação de publicação e CI/CD (GitHub Actions) | **Concluída** | Opção A preparada (`ci-pages.yml`, Dependabot, `check-secrets.mjs`, `README.md`). Aguarda escolha antes de publicar. |
+| **10** | Testes finais e validação completa | Em andamento | Em execução. |
+
+## Registro da Etapa 8 e Etapa 9 (04/12/2026)
+- Criados `docs/SEGURANCA.md` (modelo de ameaças, checklist OWASP ASVS e limitações da CSP via meta tag no GitHub Pages), `docs/LGPD.md` (ROPA, minimização, transferência internacional e itens sujeitos a revisão jurídica) e `docs/INCIDENTES.md` (Resolução CD/ANPD nº 15/2024: 3 dias úteis / 6 dias úteis para pequeno porte, registro por 5 anos).
+- Criados `.github/dependabot.yml`, `.github/workflows/ci-pages.yml` (Opção A preparada com permissões mínimas), `scripts/check-secrets.mjs` e `README.md` completo para iniciantes.
+- Adicionado teste de restauração manual de backup JSON em `frontend/src/pages/Features.test.jsx`.
+- Verificado: `npm run lint`, `npm test` (13 frontend + 10 worker), `npm run build`, `npm run check:secrets` e `npm audit --omit=dev --audit-level=high` (0 vulnerabilidades).
 
 ## Registro da Etapa 6 e Etapa 7 (04/12/2026)
 - Implementados `worker/src/auth.js` (validação criptográfica JWT via JWKS ou HMAC, `exp`, `iss`, `aal === 'aal2'` e `ALLOWED_USER_ID`), `worker/src/security.js` (CORS restrito e rate limit), `worker/src/pluggy.js` (`/auth`, `/items/{id}`, `/accounts`, `/v2/transactions` com paginação por cursor `next` limitada para respeitar 50 subrequests), `worker/src/normalize.js` (inversão de sinal de cartão de crédito e mascaramento LGPD) e `worker/src/supabaseUserClient.js` (gravação com JWT do usuário mantendo RLS ativo, reconciliação de contas e detecção de removidas na origem).

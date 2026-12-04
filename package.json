@@ -11,6 +11,7 @@
     "dev:worker": "npm --workspace=worker run dev",
     "build": "npm --workspace=frontend run build",
     "lint": "npm --workspace=frontend run lint && npm --workspace=worker run lint",
-    "test": "npm --workspace=frontend run test && npm --workspace=worker run test"
+    "test": "npm --workspace=frontend run test && npm --workspace=worker run test",
+    "check:secrets": "node scripts/check-secrets.mjs"
   }
 }
