@@ -1,0 +1,10 @@
+name = "meu-controle-financeiro-worker"
+main = "src/index.js"
+compatibility_date = "2025-12-01"
+workers_dev = true
+
+[vars]
+ENVIRONMENT = "production"
+MIN_SYNC_INTERVAL_SECONDS = "300"
+RATE_LIMIT_MAX_REQUESTS = "30"
+RATE_LIMIT_WINDOW_SECONDS = "60"

@@ -1,0 +1,16 @@
+{
+  "name": "meu-controle-financeiro",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "worker"
+  ],
+  "scripts": {
+    "dev": "npm --workspace=frontend run dev",
+    "dev:worker": "npm --workspace=worker run dev",
+    "build": "npm --workspace=frontend run build",
+    "lint": "npm --workspace=frontend run lint && npm --workspace=worker run lint",
+    "test": "npm --workspace=frontend run test && npm --workspace=worker run test"
+  }
+}

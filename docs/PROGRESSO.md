@@ -7,8 +7,8 @@
 | Etapa | Descrição | Status | Observações |
 | :--- | :--- | :--- | :--- |
 | **0** | Documentação inicial, verificação de limites/docs, riscos e `AGENTS.md` | **Concluída** | Limites verificados em 04/12/2026; `opencode.json` configurado. |
-| **1** | Estrutura base (`frontend/`, `worker/`, `supabase/`, `docs/`) | Em andamento | Próxima etapa. |
-| **2** | Interface completa com dados de demonstração | Pendente | — |
+| **1** | Estrutura base (`frontend/`, `worker/`, `supabase/`, `docs/`) | **Concluída** | Workspaces npm, Vite, Vitest, ESLint, Wrangler, lockfile e 0 vulnerabilidades em produção. |
+| **2** | Interface completa com dados de demonstração | Em andamento | Próxima etapa. |
 | **3** | Banco de dados, migrações SQL e testes de RLS | Pendente | — |
 | **4** | Autenticação PKCE e MFA (TOTP / `aal2`) | Pendente | — |
 | **5** | Movimentações, gráficos, categorias, orçamento, MEI e importação OFX/CSV | Pendente | — |
@@ -17,6 +17,11 @@
 | **8** | Revisão completa de Segurança e LGPD (`SEGURANCA.md`, `LGPD.md`, `INCIDENTES.md`) | Pendente | — |
 | **9** | Preparação de publicação e CI/CD (GitHub Actions) | Pendente | Perguntar Opção A vs Opção B antes de publicar. |
 | **10** | Testes finais e validação completa | Pendente | — |
+
+## Registro da Etapa 1 (04/12/2026)
+- Criados `package.json` (npm workspaces), `frontend/` (Vite + React + HashRouter + Recharts + Lucide + Supabase JS + Vitest + ESLint), `worker/` (Cloudflare Worker + `jose` + Wrangler + Vitest + ESLint) e `supabase/config.toml`.
+- Configurados `.env.example` (frontend), `.dev.vars.example` (worker) e CSP inicial via `<meta>` no `frontend/index.html`.
+- Verificado: `npm run lint` (frontend e worker), `npm test` (2/2 testes), `npm run build` e `npm audit --omit=dev` (0 vulnerabilidades em produção).
 
 ## Registro da Etapa 0 (04/12/2026)
 - Repositório Git inicializado na branch `main`.

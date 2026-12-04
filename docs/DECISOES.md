@@ -36,3 +36,8 @@ Decisões reversíveis tomadas de forma autônoma durante o desenvolvimento, com
 - **Data:** 04/12/2026
 - **Decisão:** Configurar `opencode.json` na raiz do repositório com regras `deny` em `permission.read`, `permission.edit` e comandos `bash` comuns para `.env`, `.env.*`, `.dev.vars`, `.dev.vars.*`, chaves e backups, mantendo exceção `allow` explícita para `.env.example` e `.dev.vars.example`.
 - **Motivo:** Requisito da Seção 4 para proteção do desenvolvimento com IA.
+
+## ADR-008: npm Workspaces e Base Relativa no Vite
+- **Data:** 04/12/2026
+- **Decisão:** Usar npm workspaces na raiz (`frontend/` e `worker/`) com um `package-lock.json` único versionado, e configurar `base: process.env.VITE_BASE_PATH || './'` no `vite.config.js`.
+- **Motivo:** Facilita execução unificada de `lint`, `test` e `build` no CI/CD, e `base: './'` permite publicar tanto em subdiretório do GitHub Pages quanto na raiz de um domínio ou preview local.

@@ -1,0 +1,11 @@
+# Segredos locais para desenvolvimento com `wrangler dev`
+# Copie para .dev.vars localmente (NUNCA versione .dev.vars).
+# Em produção, cadastre com `npx wrangler secret put <NOME>`.
+SUPABASE_URL=https://seu-projeto.supabase.co
+SUPABASE_ANON_KEY=sua-chave-publica-anon
+SUPABASE_JWT_SECRET=seu-jwt-secret-para-dev-ou-use-jwks
+ALLOWED_USER_ID=00000000-0000-0000-0000-000000000000
+ALLOWED_ORIGIN=http://localhost:5173
+PLUGGY_CLIENT_ID=seu-pluggy-client-id
+PLUGGY_CLIENT_SECRET=seu-pluggy-client-secret
+PLUGGY_ITEM_ID=seu-pluggy-item-id
