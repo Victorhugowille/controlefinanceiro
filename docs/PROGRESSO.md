@@ -37,6 +37,13 @@
 - Mensagens de erro de sincronização traduzem os códigos do Worker (`PLUGGY_NOT_CONFIGURED`, `PLUGGY_AUTH_FAILED`, `ITEM_NOT_FOUND`, `USER_AUTHORIZATION_EXPIRED`) em orientação acionável. Guia do `itemId` reconfirmado na documentação oficial da Pluggy em 07/12/2026.
 - `PLUGGY_ITEM_ID` cadastrado no Worker em 07/12/2026 (item MeuPluggy, conector 200, `status = UPDATED`, consentimento até 07/12/2027). Valor não versionado; `wrangler secret list` confirma os 7 secrets obrigatórios.
 
+## Registro da Etapa 13 — Ajustes de uso (07/12/2026)
+- Menu lateral: removidos **MEI** e **Orçamento** (as rotas `/mei` e `/orcamento` continuam existindo para links diretos e testes).
+- Página **Categorias** ganhou a seção **"Categorizar movimentações"**: lista as movimentações (padrão: somente sem categoria), busca por descrição e seletor de categoria por linha. A alteração usa `updateTransaction`, que marca `categoryLocked` e impede sobrescrita pelas regras automáticas.
+- Formulário de nova categoria agora inicia como **Despesa** (antes Receita).
+- Testes ajustados: navegação para MEI via hash e verificação de que MEI/Orçamento não aparecem mais no menu.
+- Verificado: `npm run lint`, `npm test` (15 frontend + 12 worker), `npm run build` e `npm run check:secrets`.
+
 ## Registro da Etapa 10 — Revisão Final (04/12/2026)
 - **Situação das transações:** `status` agora é carregado do banco e exibido em Movimentações. `removed_at_origin` fica visível para auditoria, mas é excluída de KPIs, gráficos, orçamento, MEI e contagem; `needs_review` exibe aviso com ação "Marcar revisada". Testes cobrem a exclusão.
 - **Importação:** `importTransactionsBatch` e restauração de backup usam o RPC idempotente `upsert_synced_transactions`, que atualiza registros alterados, preserva categoria travada manualmente, reativa removidos e sinaliza duplicidades entre fontes ou por `external_id` alterado (renovação de `itemId`).

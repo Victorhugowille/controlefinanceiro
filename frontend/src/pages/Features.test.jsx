@@ -41,8 +41,8 @@ describe('Funcionalidades principais (Etapas 4 e 5)', () => {
     fireEvent.change(screen.getByLabelText(/Limite mensal/i), { target: { value: '500' } });
     fireEvent.click(screen.getByRole('button', { name: /Salvar limite/i }));
 
-    // MEI configurável
-    fireEvent.click(screen.getByRole('link', { name: /^MEI$/i }));
+    // MEI configurável (rota acessível direto; não está mais no menu lateral)
+    window.location.hash = '#/mei';
     expect(await screen.findByRole('heading', { name: 'Controle MEI' })).toBeInTheDocument();
     const meiInput = screen.getByLabelText(/Limite anual configurado/i);
     fireEvent.change(meiInput, { target: { value: '90000' } });

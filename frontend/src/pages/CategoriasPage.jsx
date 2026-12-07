@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Play, Plus, Trash2 } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import { useFinance } from '../context/FinanceContext.jsx';
+import { formatCurrencyBRL, formatDateBR } from '../lib/formatters.js';
 
 export default function CategoriasPage() {
   const {
@@ -12,15 +13,50 @@ export default function CategoriasPage() {
     addCategoryRule,
     deleteCategoryRule,
     applyRulesToExisting,
+    updateTransaction,
+    setNotice,
   } = useFinance();
 
   const [catName, setCatName] = useState('');
-  const [catType, setCatType] = useState('income');
+  const [catType, setCatType] = useState('expense');
   const [catColor, setCatColor] = useState('#0b7a50');
 
   const [rulePattern, setRulePattern] = useState('');
   const [ruleCategoryId, setRuleCategoryId] = useState('');
   const [rulePriority, setRulePriority] = useState(10);
+
+  const [txFilter, setTxFilter] = useState('uncategorized');
+  const [txSearch, setTxSearch] = useState('');
+
+  const uncategorizedCount = useMemo(
+    () =>
+      data.transactions.filter((t) => !t.categoryId && t.status !== 'removed_at_origin').length,
+    [data.transactions]
+  );
+
+  const transactionsToCategorize = useMemo(() => {
+    const active = data.transactions.filter((t) => t.status !== 'removed_at_origin');
+    const byCategory =
+      txFilter === 'uncategorized' ? active.filter((t) => !t.categoryId) : active;
+    const term = txSearch.trim().toLowerCase();
+    const bySearch = term
+      ? byCategory.filter((t) => String(t.description || '').toLowerCase().includes(term))
+      : byCategory;
+    return bySearch.slice(0, 300);
+  }, [data.transactions, txFilter, txSearch]);
+
+  const handleCategorize = async (tx, categoryId) => {
+    if (!categoryId) return;
+    try {
+      await updateTransaction(tx.id, { categoryId });
+      setNotice({ type: 'success', message: 'Categoria atualizada.' });
+    } catch (err) {
+      setNotice({
+        type: 'danger',
+        message: `Não foi possível categorizar: ${err?.message || 'erro desconhecido'}`,
+      });
+    }
+  };
 
   const handleCreateCategory = async (e) => {
     e.preventDefault();
@@ -225,6 +261,113 @@ export default function CategoriasPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="card">
+        <div className="card-header">
+          <div>
+            <h2 className="card-title">
+              Categorizar movimentações ({uncategorizedCount} sem categoria)
+            </h2>
+            <p className="card-subtitle">
+              Escolha a categoria de cada despesa ou receita já registrada. A edição manual fica
+              travada e não é sobrescrita pelas regras automáticas.
+            </p>
+          </div>
+        </div>
+
+        <div className="filters-row">
+          <div className="field-group" style={{ minWidth: 210 }}>
+            <label className="field-label" htmlFor="tx-cat-filter">
+              Mostrar
+            </label>
+            <select
+              id="tx-cat-filter"
+              className="select"
+              value={txFilter}
+              onChange={(e) => setTxFilter(e.target.value)}
+            >
+              <option value="uncategorized">Somente sem categoria</option>
+              <option value="all">Todas as movimentações</option>
+            </select>
+          </div>
+
+          <div className="field-group" style={{ flex: '1 1 240px' }}>
+            <label className="field-label" htmlFor="tx-cat-search">
+              Buscar pela descrição
+            </label>
+            <input
+              id="tx-cat-search"
+              className="input"
+              placeholder="Ex.: mercado"
+              value={txSearch}
+              onChange={(e) => setTxSearch(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Descrição</th>
+                <th className="text-right">Valor</th>
+                <th>Categoria</th>
+              </tr>
+            </thead>
+            <tbody>
+              {transactionsToCategorize.map((tx) => {
+                const options = data.categories.filter((c) =>
+                  tx.type === 'income' ? c.type === 'income' : c.type === 'expense'
+                );
+                return (
+                  <tr key={tx.id}>
+                    <td className="tabular-nums">{formatDateBR(tx.transactionDate)}</td>
+                    <td>{tx.description}</td>
+                    <td
+                      className={`text-right tabular-nums ${
+                        tx.type === 'income' ? 'amount-income' : 'amount-expense'
+                      }`}
+                    >
+                      {formatCurrencyBRL(tx.amount)}
+                    </td>
+                    <td>
+                      <select
+                        className="select"
+                        aria-label={`Categoria de ${tx.description}`}
+                        value={tx.categoryId || ''}
+                        onChange={(e) => handleCategorize(tx, e.target.value)}
+                      >
+                        <option value="">Selecionar...</option>
+                        {options.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                );
+              })}
+              {transactionsToCategorize.length === 0 && (
+                <tr>
+                  <td colSpan={4} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
+                    {txFilter === 'uncategorized'
+                      ? 'Todas as movimentações já têm categoria.'
+                      : 'Nenhuma movimentação encontrada.'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {transactionsToCategorize.length === 300 && (
+          <p className="card-subtitle" style={{ marginTop: '0.5rem' }}>
+            Mostrando as primeiras 300 movimentações. Use a busca para refinar.
+          </p>
+        )}
       </section>
 
       <section className="card">

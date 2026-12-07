@@ -2,12 +2,10 @@ import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   ArrowLeftRight,
-  Building2,
   LayoutDashboard,
   LogOut,
   Menu,
   Moon,
-  PiggyBank,
   Settings,
   ShieldCheck,
   Sun,
@@ -22,8 +20,6 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/movimentacoes', label: 'Movimentações', icon: ArrowLeftRight },
   { to: '/categorias', label: 'Categorias', icon: Tags },
-  { to: '/orcamento', label: 'Orçamento', icon: PiggyBank },
-  { to: '/mei', label: 'MEI', icon: Building2 },
   { to: '/importar', label: 'Importar OFX/CSV', icon: Upload },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
   { to: '/privacidade', label: 'Privacidade (LGPD)', icon: ShieldCheck },
