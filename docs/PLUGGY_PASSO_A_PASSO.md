@@ -1,7 +1,7 @@
 # Meu Pluggy — Passo a Passo para Leigos
 
 > Guia para conectar sua conta **Sicredi PJ (MEI)** ao painel usando o **Meu Pluggy** (uso pessoal, gratuito).
-> Verificado na documentação oficial em **04/12/2026**: `meu.pluggy.ai/api-guide` e `docs.pluggy.ai`.
+> Verificado na documentação oficial em **04/12/2026** e reconfirmado em **07/12/2026** (`meu.pluggy.ai/api-guide` e `docs.pluggy.ai/pt/docs/guides/meu-pluggy-personal-use`).
 > **Nunca cole Client Secret, senha ou código MFA em chats, prints ou no Git.**
 
 ---
@@ -52,13 +52,13 @@ Se o Sicredi pedir renovação ou expirar, refaça este passo. O painel mostrar�
 
 ## 4. Passo 2 — Criar a aplicação no Dashboard da Pluggy
 
-1. Acesse [dashboard.pluggy.ai](https://dashboard.pluggy.ai) e crie sua conta.
+1. Acesse [dashboard.pluggy.ai](https://dashboard.pluggy.ai) e entre **com a mesma conta** que você usa no Meu Pluggy (é isso que faz suas conexões aparecerem).
 2. No menu, abra **Customização → Conectores**.
-3. Ative o conector **`MeuPluggy`** (grupo pessoal). Sem isso ele não aparece na etapa seguinte.
+3. Se a seleção personalizada estiver ativa, pesquise `MeuPluggy`, abra o grupo **Pessoal → Conectores Diretos (Direct)** e ative o conector. Sem isso ele não aparece na etapa seguinte.
 4. Abra **Aplicações → Nova aplicação** (ambiente de desenvolvimento).
 5. Copie e guarde em local seguro:
    - **Client ID**
-   - **Client Secret** — ele aparece **uma única vez**. Se perder, gere outro.
+   - **Client Secret** — ele aparece **uma única vez**. Se perder, gere outro (**Gerar novo secret**).
 
 > Essas duas credenciais valem para todas as suas conexões. Elas **não** vão para o frontend nem para o Git: ficam apenas como *secrets* do Cloudflare Worker.
 
@@ -66,12 +66,19 @@ Se o Sicredi pedir renovação ou expirar, refaça este passo. O painel mostrar�
 
 ## 5. Passo 3 — Conectar o item e copiar o `itemId`
 
-1. Ainda na sua aplicação, clique em **Conectar conta** (ou aba **Demo**).
+1. Ainda na sua aplicação, abra a página **Demo** e clique em **Conectar Conta**.
 2. No seletor de conector, escolha **`MeuPluggy`**.
    - **Não** escolha `Sicredi`, `Sandbox` ou `Pluggy Bank`: eles criam outro tipo de conexão e não enxergam o que você já autorizou.
-3. Faça login no Meu Pluggy e autorize o acesso.
-4. Repita para cada conexão bancária que quiser usar (uma por banco).
-5. Abra o item conectado e copie o **`id`** (UUID). Esse é o `PLUGGY_ITEM_ID`.
+   - Se o Dashboard pedir CPF e aprovação no banco de novo, é sinal de que você escolheu o conector do banco: volte e escolha **MeuPluggy**.
+3. Faça login no Meu Pluggy e autorize o acesso. Cada banco conectado no Meu Pluggy vira um **item** aqui.
+4. Ainda na página **Demo**, olhe a coluna da esquerda **Itens Conectados**.
+5. Clique no item desejado: os detalhes mostram o **`itemId`** (UUID) com um botão de copiar. Esse é o seu `PLUGGY_ITEM_ID`.
+6. Guarde o valor com segurança e cadastre diretamente no Worker (**nunca** cole em chat, print ou no Git):
+   ```powershell
+   cd worker
+   npx wrangler secret put PLUGGY_ITEM_ID
+   npx wrangler deploy
+   ```
 
 > O endpoint `GET /v2/items` **não** está disponível para contas do Meu Pluggy. Por isso o `itemId` precisa ser copiado manualmente e guardado.
 > O sistema usa **um `itemId` por implantação**. Para uma única conta Sicredi PJ isso é suficiente.

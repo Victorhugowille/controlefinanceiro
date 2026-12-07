@@ -23,6 +23,18 @@ const EMPTY_DATA = {
   transactions: [],
 };
 
+// Traduz códigos técnicos do Worker em orientação acionável (sem dados sensíveis).
+const SYNC_ERROR_HINTS = {
+  PLUGGY_NOT_CONFIGURED:
+    'O Worker ainda não tem PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET e PLUGGY_ITEM_ID. Veja docs/PLUGGY_PASSO_A_PASSO.md.',
+  PLUGGY_AUTH_FAILED:
+    'As credenciais do Pluggy foram recusadas. Gere um novo Client Secret no Dashboard e atualize o secret do Worker.',
+  ITEM_NOT_FOUND:
+    'O itemId não existe mais no Pluggy. Reconecte no Meu Pluggy (conector MeuPluggy) e atualize o PLUGGY_ITEM_ID.',
+  USER_AUTHORIZATION_EXPIRED:
+    'A autorização de 1 ano no Meu Pluggy expirou. Reconecte pelo conector MeuPluggy para renovar.',
+};
+
 export function FinanceProvider({ children }) {
   const [mode, setMode] = useState('loading'); // 'loading' | 'unauthenticated' | 'mfa_enroll' | 'mfa_verify' | 'authenticated' | 'demo'
   const [session, setSession] = useState(null);
@@ -516,11 +528,9 @@ export function FinanceProvider({ children }) {
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(
-          `${payload.error || 'Falha ao buscar movimentações no Worker.'}${
-            payload.code ? ` (código: ${payload.code})` : ''
-          }`
-        );
+        const syncError = new Error(payload.error || 'Falha ao buscar movimentações no Worker.');
+        syncError.code = payload.code || null;
+        throw syncError;
       }
 
       await loadAuthenticatedData(session.user.id);
@@ -529,9 +539,14 @@ export function FinanceProvider({ children }) {
         message: `Sincronização concluída: ${payload.imported ?? 0} movimentações processadas.`,
       });
     } catch (err) {
+      const hint = err.code ? SYNC_ERROR_HINTS[err.code] : null;
       setNotice({
         type: 'danger',
-        message: err.message || 'Erro ao sincronizar com o Meu Pluggy.',
+        message: hint
+          ? `${hint} (código: ${err.code})`
+          : `${err.message || 'Erro ao sincronizar com o Meu Pluggy.'}${
+              err.code ? ` (código: ${err.code})` : ''
+            }`,
       });
     } finally {
       setBusy(false);
