@@ -1,10 +1,30 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Download, RefreshCw, ShieldAlert, Trash2, Upload } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import { useFinance } from '../context/FinanceContext.jsx';
 import { formatDateBR, formatDateTimeBR } from '../lib/formatters.js';
-import { WORKER_URL } from '../lib/supabaseClient.js';
+import { supabase, WORKER_URL } from '../lib/supabaseClient.js';
+
+function decodeJwtClaims(token) {
+  try {
+    const part = String(token || '').split('.')[1];
+    if (!part) return null;
+    let base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    while (base64.length % 4 !== 0) base64 += '=';
+    const json = JSON.parse(atob(base64));
+    return {
+      aal: json.aal || 'ausente',
+      role: json.role || 'ausente',
+      sub: String(json.sub || '').slice(0, 8),
+      methods: Array.isArray(json.amr)
+        ? json.amr.map((item) => item?.method).filter(Boolean).join(', ')
+        : 'ausente',
+    };
+  } catch {
+    return null;
+  }
+}
 
 function triggerDownload(content, filename, mimeType) {
   const blob = new Blob([content], { type: mimeType });
@@ -41,6 +61,43 @@ export default function ConfiguracoesPage() {
   } = useFinance();
 
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [diag, setDiag] = useState(null);
+
+  const runDiagnostic = useCallback(async () => {
+    if (!supabase) {
+      setDiag({ configured: false });
+      return;
+    }
+    setDiag({ running: true });
+    try {
+      const {
+        data: { session: current },
+      } = await supabase.auth.getSession();
+      if (!current) {
+        setDiag({ session: false });
+        return;
+      }
+
+      const claims = decodeJwtClaims(current.access_token);
+      const { count, error } = await supabase
+        .from('transactions')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', current.user.id);
+
+      setDiag({
+        session: true,
+        claims,
+        txCount: typeof count === 'number' ? count : null,
+        txError: error ? `${error.code ? `${error.code}: ` : ''}${error.message}` : null,
+      });
+    } catch (err) {
+      setDiag({ session: true, error: String(err?.message || 'falha desconhecida').slice(0, 200) });
+    }
+  }, []);
+
+  useEffect(() => {
+    runDiagnostic();
+  }, [runDiagnostic]);
 
   const consentDaysLeft = (() => {
     if (!data.syncInfo?.consentExpiresAt) return null;
@@ -231,6 +288,26 @@ export default function ConfiguracoesPage() {
                 : 'nenhum'}
             </code>
           </div>
+          <div>
+            Claim <code>aal</code> no token atual:{' '}
+            <strong>{diag?.claims?.aal || '-'}</strong> · métodos:{' '}
+            <code>{diag?.claims?.methods || '-'}</code>
+          </div>
+          <div>
+            Consulta direta em <code>transactions</code> do seu usuário:{' '}
+            <strong>{diag?.txCount ?? '-'}</strong>
+          </div>
+          {diag?.txError && (
+            <div className="alert alert-danger" role="alert">
+              Erro na consulta direta: <code>{diag.txError}</code>
+            </div>
+          )}
+          {diag?.claims && diag.claims.aal !== 'aal2' && (
+            <div className="alert alert-warning" role="alert">
+              O token atual não está como <code>aal2</code>; por isso a RLS bloqueia as
+              movimentações. Saia e entre novamente concluindo o código TOTP.
+            </div>
+          )}
 
           {supabasePaused && (
             <div className="alert alert-warning" role="alert">
@@ -239,15 +316,21 @@ export default function ConfiguracoesPage() {
             </div>
           )}
 
-          <div>
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
             <button
               type="button"
               className="btn"
               disabled={busy || mode !== 'authenticated'}
-              onClick={reloadData}
+              onClick={async () => {
+                await reloadData();
+                await runDiagnostic();
+              }}
             >
               <RefreshCw size={16} />
               {busy ? 'Recarregando...' : 'Recarregar dados agora'}
+            </button>
+            <button type="button" className="btn" onClick={runDiagnostic}>
+              Rodar diagnóstico
             </button>
           </div>
         </div>

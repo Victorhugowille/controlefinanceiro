@@ -32,7 +32,7 @@
 - Banco verificado com a chave pública: `/auth/v1/health` e `/auth/v1/settings` respondem `200`; consultas anônimas a `transactions` e `profiles` retornam `[]`, comprovando que a RLS bloqueia acesso anônimo.
 - Segredos do Worker verificados por nome (`wrangler secret list`): existem `ALLOWED_ORIGIN`, `ALLOWED_USER_ID`, `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `SUPABASE_ANON_KEY`, `SUPABASE_URL`; **falta `PLUGGY_ITEM_ID`** (necessário para sincronizar com o Pluggy).
 - Projeto Supabase ainda com `disable_signup = false` (cadastro público ligado) — pendência manual no painel.
-- Adicionado painel **Diagnóstico de conexão** em Configurações (modo, nível MFA, sessão, contagens e erro técnico sem dados sensíveis) e botão "Recarregar dados agora". Mensagens de erro de sincronização passaram a exibir o `code` retornado pelo Worker.
+- Adicionado painel **Diagnóstico de conexão** em Configurações (modo, nível MFA, sessão, claim `aal` do token, contagem direta em `transactions`, contagens e erro técnico sem dados sensíveis) e botão "Recarregar dados agora". Mensagens de erro de sincronização passaram a exibir o `code` retornado pelo Worker.
 - Verificado: `npm run lint` e `npm test` (15 frontend + 12 worker).
 
 ## Registro da Etapa 10 — Revisão Final (04/12/2026)
