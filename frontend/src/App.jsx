@@ -1,6 +1,6 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { FinanceProvider, useFinance } from './context/FinanceContext.jsx';
-import { LoginPage, MfaEnrollPage, MfaVerifyPage } from './pages/AuthPages.jsx';
+import { LoginPage } from './pages/AuthPages.jsx';
 import CategoriasPage from './pages/CategoriasPage.jsx';
 import ConfiguracoesPage from './pages/ConfiguracoesPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
@@ -19,8 +19,6 @@ function ProtectedRoute({ children }) {
       </div>
     );
   }
-  if (mode === 'mfa_enroll') return <Navigate to="/mfa-enroll" replace />;
-  if (mode === 'mfa_verify') return <Navigate to="/mfa-verify" replace />;
   if (mode === 'unauthenticated') return <Navigate to="/login" replace />;
   return children;
 }
@@ -31,8 +29,6 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/mfa-enroll" element={<MfaEnrollPage />} />
-      <Route path="/mfa-verify" element={<MfaVerifyPage />} />
       <Route
         path="/dashboard"
         element={

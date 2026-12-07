@@ -2,6 +2,11 @@
 
 Este arquivo reúne tudo o que depende exclusivamente de você (criação de contas, segredos, consentimento bancário e escolha de publicação). O desenvolvimento do sistema não fica travado: utilizamos modo demonstração e mocks locais até você concluir estas etapas.
 
+> **Ação necessária para o login sem MFA (07/12/2026):**
+> 1. No **Supabase → SQL Editor**, execute `supabase/migrations/005_disable_mfa_requirement.sql`.
+> 2. O Worker precisa ser republicado com o código novo (sem exigir `aal2`). O deploy pode ser feito por `cd worker && npx wrangler deploy` (ou pelo painel do Cloudflare).
+> 3. Só depois disso o painel mostrará os dados entrando apenas com e-mail + senha.
+
 ---
 
 ## 1. Supabase (Banco de Dados e Autenticação)
@@ -12,15 +17,17 @@ Este arquivo reúne tudo o que depende exclusivamente de você (criação de con
    - Em **Authentication → Sign In / Up** (ou User Signups): **desative o cadastro público ("Allow new users to sign up" = OFF)**.
    - > **Verificado em 07/12/2026:** o projeto atual ainda está com `disable_signup = false` (cadastro público **ligado**). Desative na interface; só é possível mudar com acesso ao painel/credencial administrativa.
 4. Em **Authentication → Multi-Factor Authentication**:
-   - Garanta que **TOTP (App Authenticator)** esteja habilitado.
+   - O MFA **não é mais exigido** pelo aplicativo (decisão de 07/12/2026). Pode deixar o TOTP desabilitado.
+   - Se quiser reativar a segunda etapa no futuro, será necessário reaplicar `aal2` na RLS, no Worker e no frontend.
 5. Em **Authentication → Users**:
-   - Clique em **Add user → Create new user** e cadastre o seu e-mail e uma senha forte.
+   - Clique em **Add user → Create new user** e cadastre o seu e-mail e uma **senha longa e exclusiva**.
    - Anote o **User UID** (UUID) gerado para configurar como `ALLOWED_USER_ID` no Worker.
 6. Em **Project Settings → API**:
    - Copie a **Project URL** (`VITE_SUPABASE_URL`) e a chave pública **`anon` / `publishable`** (`VITE_SUPABASE_ANON_KEY`).
    - **Nunca** coloque a `service_role` key no frontend.
-7. Execute as migrações SQL da pasta `supabase/migrations/` no **SQL Editor** do Supabase, na ordem `001`, `002`, `003` e `004`.
-8. No primeiro acesso ao sistema publicado/local, conclua o cadastro do **MFA (TOTP)** com seu aplicativo autenticador (ex.: Aegis, Google Authenticator, 1Password).
+7. Execute as migrações SQL da pasta `supabase/migrations/` no **SQL Editor** do Supabase, na ordem `001`, `002`, `003`, `004` e **`005_disable_mfa_requirement.sql`**.
+   - A migração `005` é a que **remove a exigência de MFA** (`aal2`) da RLS e da função de sincronização. Sem ela, o login só com senha autentica, mas o painel fica sem dados.
+8. No primeiro acesso, entre apenas com **e-mail + senha**. Não há mais cadastro de TOTP.
 9. Na página **MEI**, informe o teto anual aplicável ao seu enquadramento. Ele não vem fixo no código e fica salvo nas preferências do perfil.
 
 ---

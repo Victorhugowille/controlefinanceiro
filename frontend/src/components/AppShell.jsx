@@ -122,7 +122,7 @@ export default function AppShell({ title, children }) {
           </div>
           <div className="topbar-actions">
             <span className={`badge ${mode === 'demo' ? 'badge-warning' : 'badge-income'}`}>
-              {mode === 'demo' ? 'DEMONSTRAÇÃO' : 'MFA Ativo (AAL2)'}
+              {mode === 'demo' ? 'DEMONSTRAÇÃO' : 'Sessão ativa'}
             </span>
           </div>
         </header>

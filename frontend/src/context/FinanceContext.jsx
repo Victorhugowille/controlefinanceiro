@@ -36,9 +36,8 @@ const SYNC_ERROR_HINTS = {
 };
 
 export function FinanceProvider({ children }) {
-  const [mode, setMode] = useState('loading'); // 'loading' | 'unauthenticated' | 'mfa_enroll' | 'mfa_verify' | 'authenticated' | 'demo'
+  const [mode, setMode] = useState('loading'); // 'loading' | 'unauthenticated' | 'authenticated' | 'demo'
   const [session, setSession] = useState(null);
-  const [aalInfo, setAalInfo] = useState({ currentLevel: null, nextLevel: null });
   const [data, setData] = useState(EMPTY_DATA);
   const [theme, setTheme] = useState(() => localStorage.getItem('mcf_theme') || 'light');
   const [busy, setBusy] = useState(false);
@@ -96,48 +95,24 @@ export function FinanceProvider({ children }) {
     async (activeSession) => {
       if (!activeSession || !supabase) {
         setSession(null);
-        setAalInfo({ currentLevel: null, nextLevel: null });
         setData(EMPTY_DATA);
         setMode('unauthenticated');
         return;
       }
 
       setSession(activeSession);
-      try {
-        const { data: aalData, error: aalError } =
-          await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-        if (aalError) throw aalError;
+      setMode('authenticated');
 
-        const { data: factorsData } = await supabase.auth.mfa.listFactors();
-        const hasVerifiedTotp = (factorsData?.totp || []).some((f) => f.status === 'verified');
-
-        setAalInfo({
-          currentLevel: aalData?.currentLevel || 'aal1',
-          nextLevel: aalData?.nextLevel || 'aal1',
-        });
-
-        if (aalData?.currentLevel === 'aal2') {
-          setMode('authenticated');
-          if (lastAuditedSessionRef.current !== activeSession.access_token) {
-            lastAuditedSessionRef.current = activeSession.access_token;
-            db.recordAudit(activeSession.user.id, 'login_aal2', 'Sessão autenticada com MFA (AAL2)').catch(
-              () => {}
-            );
-          }
-          await loadAuthenticatedData(activeSession.user.id);
-        } else if (hasVerifiedTotp || aalData?.nextLevel === 'aal2') {
-          setData(EMPTY_DATA);
-          setMode('mfa_verify');
-        } else {
-          setData(EMPTY_DATA);
-          setMode('mfa_enroll');
-        }
-      } catch (err) {
-        if (isSupabasePausedError(err)) {
-          setSupabasePaused(true);
-        }
-        setMode('unauthenticated');
+      if (lastAuditedSessionRef.current !== activeSession.access_token) {
+        lastAuditedSessionRef.current = activeSession.access_token;
+        db.recordAudit(
+          activeSession.user.id,
+          'login_password',
+          'Sessão autenticada com e-mail e senha'
+        ).catch(() => {});
       }
+
+      await loadAuthenticatedData(activeSession.user.id);
     },
     [loadAuthenticatedData]
   );
@@ -499,7 +474,7 @@ export function FinanceProvider({ children }) {
       setNotice({
         type: 'warning',
         message:
-          'No modo DEMONSTRAÇÃO não há conexão real com o Meu Pluggy. Faça login com MFA ou use a importação OFX/CSV.',
+          'No modo DEMONSTRAÇÃO não há conexão real com o Meu Pluggy. Entre com e-mail e senha ou use a importação OFX/CSV.',
       });
       return;
     }
@@ -641,7 +616,6 @@ export function FinanceProvider({ children }) {
     () => ({
       mode,
       session,
-      aalInfo,
       data,
       theme,
       busy,
@@ -674,7 +648,6 @@ export function FinanceProvider({ children }) {
       deleteAllFinancialData,
     }),
     [
-      aalInfo,
       addCategory,
       addCategoryRule,
       applyRulesToExisting,

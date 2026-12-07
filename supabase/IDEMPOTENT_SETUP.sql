@@ -167,45 +167,45 @@ alter table public.sync_history force row level security;
 alter table public.audit_log enable row level security;
 alter table public.audit_log force row level security;
 
-drop policy if exists profiles_select_aal2 on public.profiles; create policy profiles_select_aal2 on public.profiles for select to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists profiles_insert_aal2 on public.profiles; create policy profiles_insert_aal2 on public.profiles for insert to authenticated with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists profiles_update_aal2 on public.profiles; create policy profiles_update_aal2 on public.profiles for update to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2') with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists profiles_delete_aal2 on public.profiles; create policy profiles_delete_aal2 on public.profiles for delete to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
+drop policy if exists profiles_select_own on public.profiles; create policy profiles_select_own on public.profiles for select to authenticated using (auth.uid() = user_id);
+drop policy if exists profiles_insert_own on public.profiles; create policy profiles_insert_own on public.profiles for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists profiles_update_own on public.profiles; create policy profiles_update_own on public.profiles for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists profiles_delete_own on public.profiles; create policy profiles_delete_own on public.profiles for delete to authenticated using (auth.uid() = user_id);
 
-drop policy if exists accounts_select_aal2 on public.accounts; create policy accounts_select_aal2 on public.accounts for select to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists accounts_insert_aal2 on public.accounts; create policy accounts_insert_aal2 on public.accounts for insert to authenticated with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists accounts_update_aal2 on public.accounts; create policy accounts_update_aal2 on public.accounts for update to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2') with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists accounts_delete_aal2 on public.accounts; create policy accounts_delete_aal2 on public.accounts for delete to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
+drop policy if exists accounts_select_own on public.accounts; create policy accounts_select_own on public.accounts for select to authenticated using (auth.uid() = user_id);
+drop policy if exists accounts_insert_own on public.accounts; create policy accounts_insert_own on public.accounts for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists accounts_update_own on public.accounts; create policy accounts_update_own on public.accounts for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists accounts_delete_own on public.accounts; create policy accounts_delete_own on public.accounts for delete to authenticated using (auth.uid() = user_id);
 
-drop policy if exists categories_select_aal2 on public.categories; create policy categories_select_aal2 on public.categories for select to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists categories_insert_aal2 on public.categories; create policy categories_insert_aal2 on public.categories for insert to authenticated with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists categories_update_aal2 on public.categories; create policy categories_update_aal2 on public.categories for update to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2') with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists categories_delete_aal2 on public.categories; create policy categories_delete_aal2 on public.categories for delete to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
+drop policy if exists categories_select_own on public.categories; create policy categories_select_own on public.categories for select to authenticated using (auth.uid() = user_id);
+drop policy if exists categories_insert_own on public.categories; create policy categories_insert_own on public.categories for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists categories_update_own on public.categories; create policy categories_update_own on public.categories for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists categories_delete_own on public.categories; create policy categories_delete_own on public.categories for delete to authenticated using (auth.uid() = user_id);
 
-drop policy if exists transactions_select_aal2 on public.transactions; create policy transactions_select_aal2 on public.transactions for select to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists transactions_insert_aal2 on public.transactions; create policy transactions_insert_aal2 on public.transactions for insert to authenticated with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists transactions_update_aal2 on public.transactions; create policy transactions_update_aal2 on public.transactions for update to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2') with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists transactions_delete_aal2 on public.transactions; create policy transactions_delete_aal2 on public.transactions for delete to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
+drop policy if exists transactions_select_own on public.transactions; create policy transactions_select_own on public.transactions for select to authenticated using (auth.uid() = user_id);
+drop policy if exists transactions_insert_own on public.transactions; create policy transactions_insert_own on public.transactions for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists transactions_update_own on public.transactions; create policy transactions_update_own on public.transactions for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists transactions_delete_own on public.transactions; create policy transactions_delete_own on public.transactions for delete to authenticated using (auth.uid() = user_id);
 
-drop policy if exists category_rules_select_aal2 on public.category_rules; create policy category_rules_select_aal2 on public.category_rules for select to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists category_rules_insert_aal2 on public.category_rules; create policy category_rules_insert_aal2 on public.category_rules for insert to authenticated with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists category_rules_update_aal2 on public.category_rules; create policy category_rules_update_aal2 on public.category_rules for update to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2') with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists category_rules_delete_aal2 on public.category_rules; create policy category_rules_delete_aal2 on public.category_rules for delete to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
+drop policy if exists category_rules_select_own on public.category_rules; create policy category_rules_select_own on public.category_rules for select to authenticated using (auth.uid() = user_id);
+drop policy if exists category_rules_insert_own on public.category_rules; create policy category_rules_insert_own on public.category_rules for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists category_rules_update_own on public.category_rules; create policy category_rules_update_own on public.category_rules for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists category_rules_delete_own on public.category_rules; create policy category_rules_delete_own on public.category_rules for delete to authenticated using (auth.uid() = user_id);
 
-drop policy if exists budgets_select_aal2 on public.budgets; create policy budgets_select_aal2 on public.budgets for select to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists budgets_insert_aal2 on public.budgets; create policy budgets_insert_aal2 on public.budgets for insert to authenticated with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists budgets_update_aal2 on public.budgets; create policy budgets_update_aal2 on public.budgets for update to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2') with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists budgets_delete_aal2 on public.budgets; create policy budgets_delete_aal2 on public.budgets for delete to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
+drop policy if exists budgets_select_own on public.budgets; create policy budgets_select_own on public.budgets for select to authenticated using (auth.uid() = user_id);
+drop policy if exists budgets_insert_own on public.budgets; create policy budgets_insert_own on public.budgets for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists budgets_update_own on public.budgets; create policy budgets_update_own on public.budgets for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists budgets_delete_own on public.budgets; create policy budgets_delete_own on public.budgets for delete to authenticated using (auth.uid() = user_id);
 
-drop policy if exists sync_history_select_aal2 on public.sync_history; create policy sync_history_select_aal2 on public.sync_history for select to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists sync_history_insert_aal2 on public.sync_history; create policy sync_history_insert_aal2 on public.sync_history for insert to authenticated with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists sync_history_update_aal2 on public.sync_history; create policy sync_history_update_aal2 on public.sync_history for update to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2') with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists sync_history_delete_aal2 on public.sync_history; create policy sync_history_delete_aal2 on public.sync_history for delete to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
+drop policy if exists sync_history_select_own on public.sync_history; create policy sync_history_select_own on public.sync_history for select to authenticated using (auth.uid() = user_id);
+drop policy if exists sync_history_insert_own on public.sync_history; create policy sync_history_insert_own on public.sync_history for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists sync_history_update_own on public.sync_history; create policy sync_history_update_own on public.sync_history for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists sync_history_delete_own on public.sync_history; create policy sync_history_delete_own on public.sync_history for delete to authenticated using (auth.uid() = user_id);
 
-drop policy if exists audit_log_select_aal2 on public.audit_log; create policy audit_log_select_aal2 on public.audit_log for select to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists audit_log_insert_aal2 on public.audit_log; create policy audit_log_insert_aal2 on public.audit_log for insert to authenticated with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists audit_log_update_aal2 on public.audit_log; create policy audit_log_update_aal2 on public.audit_log for update to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2') with check (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
-drop policy if exists audit_log_delete_aal2 on public.audit_log; create policy audit_log_delete_aal2 on public.audit_log for delete to authenticated using (auth.uid() = user_id and (auth.jwt()->>'aal') = 'aal2');
+drop policy if exists audit_log_select_own on public.audit_log; create policy audit_log_select_own on public.audit_log for select to authenticated using (auth.uid() = user_id);
+drop policy if exists audit_log_insert_own on public.audit_log; create policy audit_log_insert_own on public.audit_log for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists audit_log_update_own on public.audit_log; create policy audit_log_update_own on public.audit_log for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists audit_log_delete_own on public.audit_log; create policy audit_log_delete_own on public.audit_log for delete to authenticated using (auth.uid() = user_id);
 
 alter table public.profiles alter column preferences set default '{"theme":"light"}'::jsonb;
 
@@ -221,8 +221,8 @@ declare
   v_item jsonb;
   v_has_duplicate boolean;
 begin
-  if v_user_id is null or coalesce(auth.jwt()->>'aal', '') <> 'aal2' then
-    raise exception 'Acesso negado: MFA (aal2) obrigatório';
+  if v_user_id is null then
+    raise exception 'Acesso negado: usuário não autenticado';
   end if;
   for v_item in select * from jsonb_array_elements(coalesce(rows_json, '[]'::jsonb)) loop
     select exists(

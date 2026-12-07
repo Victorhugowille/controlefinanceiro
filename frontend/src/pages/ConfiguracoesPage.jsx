@@ -42,7 +42,6 @@ export default function ConfiguracoesPage() {
   const {
     mode,
     session,
-    aalInfo,
     data,
     theme,
     busy,
@@ -247,7 +246,7 @@ export default function ConfiguracoesPage() {
           <div>
             <h2 className="card-title">Diagnóstico de conexão</h2>
             <p className="card-subtitle">
-              Mostra apenas estado técnico (modo, MFA e contagens). Nenhum valor, descrição ou
+              Mostra apenas estado técnico (modo e contagens). Nenhum valor, descrição ou
               documento é exibido.
             </p>
           </div>
@@ -265,12 +264,6 @@ export default function ConfiguracoesPage() {
           </div>
           <div>
             Usuário: <strong>{session?.user?.email || 'sem sessão'}</strong>
-          </div>
-          <div>
-            MFA (atual / próximo nível):{' '}
-            <code>
-              {aalInfo?.currentLevel || '-'} / {aalInfo?.nextLevel || '-'}
-            </code>
           </div>
           <div>
             Movimentações carregadas: <strong>{data.transactions.length}</strong> · Contas:{' '}
@@ -302,10 +295,10 @@ export default function ConfiguracoesPage() {
               Erro na consulta direta: <code>{diag.txError}</code>
             </div>
           )}
-          {diag?.claims && diag.claims.aal !== 'aal2' && (
-            <div className="alert alert-warning" role="alert">
-              O token atual não está como <code>aal2</code>; por isso a RLS bloqueia as
-              movimentações. Saia e entre novamente concluindo o código TOTP.
+          {diag?.claims && (
+            <div className="card-subtitle">
+              O nível <code>aal</code> é apenas informativo: a segunda etapa (MFA) não é mais
+              exigida para acessar os dados.
             </div>
           )}
 

@@ -44,6 +44,16 @@
 - Testes ajustados: navegação para MEI via hash e verificação de que MEI/Orçamento não aparecem mais no menu.
 - Verificado: `npm run lint`, `npm test` (15 frontend + 12 worker), `npm run build` e `npm run check:secrets`.
 
+## Registro da Etapa 14 — Login apenas com e-mail e senha (07/12/2026)
+- **Banco:** criada `005_disable_mfa_requirement.sql`, que remove as 32 políticas `*_aal2` e cria `*_own` apenas com `auth.uid() = user_id`, além de recriar `upsert_synced_transactions` sem a checagem de `aal2`. `supabase/IDEMPOTENT_SETUP.sql` foi atualizado para o mesmo estado.
+- **Worker:** `worker/src/auth.js` não exige mais `payload.aal === 'aal2'`; segue validando assinatura, emissor, audiência, expiração e `ALLOWED_USER_ID`.
+- **Frontend:** removidas as rotas/páginas `/mfa-enroll` e `/mfa-verify`; `evaluateSessionSecurity` vai direto para `authenticated`, registra auditoria `login_password` e carrega os dados. Badge do topo mostra "Sessão ativa".
+- **Diagnóstico:** removida a linha de níveis MFA e o aviso de bloqueio por `aal1`; o claim `aal` continua exibido apenas como informação.
+- **Segurança:** decisão registrada em `docs/SEGURANCA.md` (risco residual de senha comprometida). Cadastro público deve continuar desativado e a senha deve ser longa e exclusiva.
+- **Ação manual pendente:** executar a migração 005 no SQL Editor do Supabase e republicar o Worker. Sem isso, o login novo autentica mas a RLS antiga bloqueia os dados.
+- Testes ajustados: Worker aceita `aal1` e continua bloqueando outro usuário; simulação RLS valida o estado da migração 005.
+- Verificado: `npm run lint`, `npm test` (15 frontend + 13 worker), `npm run build` e `npm run check:secrets`.
+
 ## Registro da Etapa 10 — Revisão Final (04/12/2026)
 - **Situação das transações:** `status` agora é carregado do banco e exibido em Movimentações. `removed_at_origin` fica visível para auditoria, mas é excluída de KPIs, gráficos, orçamento, MEI e contagem; `needs_review` exibe aviso com ação "Marcar revisada". Testes cobrem a exclusão.
 - **Importação:** `importTransactionsBatch` e restauração de backup usam o RPC idempotente `upsert_synced_transactions`, que atualiza registros alterados, preserva categoria travada manualmente, reativa removidos e sinaliza duplicidades entre fontes ou por `external_id` alterado (renovação de `itemId`).

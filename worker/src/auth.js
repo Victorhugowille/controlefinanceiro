@@ -49,10 +49,9 @@ export async function verifyAuthorizedUserJwt(request, env, options = {}) {
     return { ok: false, status: 401, error: 'Sessão inválida ou expirada.' };
   }
 
-  if (payload.aal !== 'aal2') {
-    return { ok: false, status: 403, error: 'Verificação em duas etapas (MFA/AAL2) obrigatória.' };
-  }
-
+  // MFA não é exigido por decisão do titular (login só com e-mail + senha).
+  // A autorização continua baseada em JWT válido (assinatura, emissor, audiência
+  // e expiração) somado ao usuário único permitido em ALLOWED_USER_ID.
   if (payload.sub !== env.ALLOWED_USER_ID) {
     return { ok: false, status: 403, error: 'Usuário não autorizado para este painel.' };
   }

@@ -1,5 +1,6 @@
 import { SignJWT } from 'jose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { verifyAuthorizedUserJwt } from '../src/auth.js';
 import { createWorkerHandler } from '../src/index.js';
 import { normalizePluggyTransaction } from '../src/normalize.js';
 import { resetRateLimitsForTest } from '../src/security.js';
@@ -25,7 +26,7 @@ const BASE_ENV = {
 
 async function mintJwt({
   sub = ALLOWED_USER,
-  aal = 'aal2',
+  aal = 'aal1',
   iss = `${SUPABASE_URL}/auth/v1`,
   expiresIn = '10m',
 } = {}) {
@@ -56,7 +57,7 @@ describe('Worker Segurança e Autorização', () => {
     expect(res.status).toBe(403);
   });
 
-  it('exige JWT válido, aal2 e usuário autorizado', async () => {
+  it('exige JWT válido e usuário autorizado (MFA não é mais exigido)', async () => {
     const worker = createWorkerHandler();
 
     // Sem token -> 401
@@ -97,19 +98,15 @@ describe('Worker Segurança e Autorização', () => {
     );
     expect(wrongIssRes.status).toBe(401);
 
-    // aal1 sem MFA -> 403
+    // aal1 (sem MFA) é aceito: a segunda etapa não é mais exigida
     const aal1Token = await mintJwt({ aal: 'aal1' });
-    const aal1Res = await worker.fetch(
+    const aal1Auth = await verifyAuthorizedUserJwt(
       new Request('https://worker.example/sync', {
-        method: 'POST',
-        headers: {
-          Origin: 'https://usuario.github.io',
-          Authorization: `Bearer ${aal1Token}`,
-        },
+        headers: { Authorization: `Bearer ${aal1Token}` },
       }),
       BASE_ENV
     );
-    expect(aal1Res.status).toBe(403);
+    expect(aal1Auth.ok).toBe(true);
 
     // Outro usuário mesmo com aal2 -> 403
     const otherToken = await mintJwt({ sub: OTHER_USER, aal: 'aal2' });

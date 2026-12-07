@@ -20,8 +20,9 @@ describe('App em Modo Demonstração', () => {
     expect(screen.queryByRole('link', { name: /^MEI$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Orçamento$/i })).not.toBeInTheDocument();
 
-    window.location.hash = '#/mei';
-    expect(await screen.findByRole('heading', { name: 'Controle MEI' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Limite anual configurado/i)).toHaveValue(81000);
+    fireEvent.click(screen.getByRole('link', { name: /Categorias/i }));
+    expect(
+      await screen.findByRole('heading', { name: 'Categorias e Regras' })
+    ).toBeInTheDocument();
   });
 });
