@@ -4,6 +4,7 @@ import { Download, RefreshCw, ShieldAlert, Trash2, Upload } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import { useFinance } from '../context/FinanceContext.jsx';
 import { formatDateBR, formatDateTimeBR } from '../lib/formatters.js';
+import { WORKER_URL } from '../lib/supabaseClient.js';
 
 function triggerDownload(content, filename, mimeType) {
   const blob = new Blob([content], { type: mimeType });
@@ -20,9 +21,14 @@ function triggerDownload(content, filename, mimeType) {
 export default function ConfiguracoesPage() {
   const {
     mode,
+    session,
+    aalInfo,
     data,
     theme,
     busy,
+    dataError,
+    supabasePaused,
+    isSupabaseConfigured,
     toggleTheme,
     syncWithPluggy,
     exportCsv,
@@ -30,6 +36,7 @@ export default function ConfiguracoesPage() {
     restoreBackupJson,
     deleteAllFinancialData,
     signOut,
+    reloadData,
     setNotice,
   } = useFinance();
 
@@ -177,6 +184,74 @@ export default function ConfiguracoesPage() {
           </div>
         </section>
       </div>
+
+      <section className="card">
+        <div className="card-header">
+          <div>
+            <h2 className="card-title">Diagnóstico de conexão</h2>
+            <p className="card-subtitle">
+              Mostra apenas estado técnico (modo, MFA e contagens). Nenhum valor, descrição ou
+              documento é exibido.
+            </p>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.9rem' }}>
+          <div>
+            Modo atual: <code>{mode}</code>
+          </div>
+          <div>
+            Supabase configurado no build: <strong>{isSupabaseConfigured ? 'sim' : 'não'}</strong>
+          </div>
+          <div>
+            URL do Worker no build: <strong>{WORKER_URL ? 'definida' : 'ausente'}</strong>
+          </div>
+          <div>
+            Usuário: <strong>{session?.user?.email || 'sem sessão'}</strong>
+          </div>
+          <div>
+            MFA (atual / próximo nível):{' '}
+            <code>
+              {aalInfo?.currentLevel || '-'} / {aalInfo?.nextLevel || '-'}
+            </code>
+          </div>
+          <div>
+            Movimentações carregadas: <strong>{data.transactions.length}</strong> · Contas:{' '}
+            <strong>{data.accounts.length}</strong> · Categorias:{' '}
+            <strong>{data.categories.length}</strong>
+          </div>
+          <div>
+            Último status de sincronização: <code>{data.syncInfo?.status || 'idle'}</code>
+          </div>
+          <div>
+            Erro de carregamento:{' '}
+            <code>
+              {dataError
+                ? `${dataError.code ? `${dataError.code}: ` : ''}${dataError.message}`
+                : 'nenhum'}
+            </code>
+          </div>
+
+          {supabasePaused && (
+            <div className="alert alert-warning" role="alert">
+              O Supabase não respondeu como esperado. Se o projeto ficou dias sem uso, reative-o no
+              painel do Supabase.
+            </div>
+          )}
+
+          <div>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy || mode !== 'authenticated'}
+              onClick={reloadData}
+            >
+              <RefreshCw size={16} />
+              {busy ? 'Recarregando...' : 'Recarregar dados agora'}
+            </button>
+          </div>
+        </div>
+      </section>
 
       <section className="card">
         <div className="card-header">

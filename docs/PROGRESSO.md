@@ -25,6 +25,16 @@
 - Adicionado fallback público de produção em `frontend/src/config/publicConfig.js` (apenas chave `anon`/publishable, segura para expor), usado quando as variáveis `VITE_*` não estão definidas no build do GitHub Actions.
 - Verificado: `npm run lint`, `npm test` (15 frontend + 12 worker), `npm run build` com `VITE_BASE_PATH=/controlefinanceiro/` e `npm run check:secrets`.
 
+## Registro da Etapa 12 — Unificação do deploy e diagnóstico (07/12/2026)
+- Unificado o pipeline de CI/Pages em **um único** `.github/workflows/deploy.yml` (lint, testes, build e publicação) e removido o `ci-pages.yml` duplicado. Dois workflows publicando no mesmo ambiente do Pages disputavam e um sobrescrevia o outro.
+- Configuração pública embutida (`frontend/src/config/publicConfig.js`) confirmada no bundle publicado: `supabaseUrl`, `supabaseAnonKey` (role `anon`) e `workerUrl` presentes em `https://victorhugowille.github.io/controlefinanceiro/`. Nenhuma variável do GitHub é obrigatória.
+- Worker verificado: `GET /health` responde `{"ok":true}`; `OPTIONS /sync` e `POST /sync` retornam CORS apenas para `https://victorhugowille.github.io`; origem diferente recebe `403`; sem token recebe `401`.
+- Banco verificado com a chave pública: `/auth/v1/health` e `/auth/v1/settings` respondem `200`; consultas anônimas a `transactions` e `profiles` retornam `[]`, comprovando que a RLS bloqueia acesso anônimo.
+- Segredos do Worker verificados por nome (`wrangler secret list`): existem `ALLOWED_ORIGIN`, `ALLOWED_USER_ID`, `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `SUPABASE_ANON_KEY`, `SUPABASE_URL`; **falta `PLUGGY_ITEM_ID`** (necessário para sincronizar com o Pluggy).
+- Projeto Supabase ainda com `disable_signup = false` (cadastro público ligado) — pendência manual no painel.
+- Adicionado painel **Diagnóstico de conexão** em Configurações (modo, nível MFA, sessão, contagens e erro técnico sem dados sensíveis) e botão "Recarregar dados agora". Mensagens de erro de sincronização passaram a exibir o `code` retornado pelo Worker.
+- Verificado: `npm run lint` e `npm test` (15 frontend + 12 worker).
+
 ## Registro da Etapa 10 — Revisão Final (04/12/2026)
 - **Situação das transações:** `status` agora é carregado do banco e exibido em Movimentações. `removed_at_origin` fica visível para auditoria, mas é excluída de KPIs, gráficos, orçamento, MEI e contagem; `needs_review` exibe aviso com ação "Marcar revisada". Testes cobrem a exclusão.
 - **Importação:** `importTransactionsBatch` e restauração de backup usam o RPC idempotente `upsert_synced_transactions`, que atualiza registros alterados, preserva categoria travada manualmente, reativa removidos e sinaliza duplicidades entre fontes ou por `external_id` alterado (renovação de `itemId`).

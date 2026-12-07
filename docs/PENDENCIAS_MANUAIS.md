@@ -10,6 +10,7 @@ Este arquivo reúne tudo o que depende exclusivamente de você (criação de con
 3. Em **Authentication → Providers → Email**:
    - Mantenha Email habilitado.
    - Em **Authentication → Sign In / Up** (ou User Signups): **desative o cadastro público ("Allow new users to sign up" = OFF)**.
+   - > **Verificado em 07/12/2026:** o projeto atual ainda está com `disable_signup = false` (cadastro público **ligado**). Desative na interface; só é possível mudar com acesso ao painel/credencial administrativa.
 4. Em **Authentication → Multi-Factor Authentication**:
    - Garanta que **TOTP (App Authenticator)** esteja habilitado.
 5. Em **Authentication → Users**:
@@ -39,6 +40,7 @@ Este arquivo reúne tudo o que depende exclusivamente de você (criação de con
    npx wrangler secret put PLUGGY_ITEM_ID
    ```
    *Projetos modernos do Supabase usam JWKS público automaticamente; se o seu projeto usar assinatura HS256 legada, cadastre também `SUPABASE_JWT_SECRET`.*
+   - > **Verificado em 07/12/2026:** os segredos `ALLOWED_ORIGIN`, `ALLOWED_USER_ID`, `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `SUPABASE_ANON_KEY` e `SUPABASE_URL` já existem no Worker `meu-controle-financeiro-worker`. **Falta `PLUGGY_ITEM_ID`**, que é obrigatório para a sincronização do Pluggy responder. O `itemId` é gerado no fluxo do Meu Pluggy (ver seção 3.2, item 4).
 
 ---
 

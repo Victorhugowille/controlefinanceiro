@@ -32,6 +32,7 @@ export function FinanceProvider({ children }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
   const [supabasePaused, setSupabasePaused] = useState(false);
+  const [dataError, setDataError] = useState(null);
   const lastAuditedSessionRef = useRef(null);
 
   useEffect(() => {
@@ -46,6 +47,7 @@ export function FinanceProvider({ children }) {
   const loadAuthenticatedData = useCallback(async (userId) => {
     setBusy(true);
     setSupabasePaused(false);
+    setDataError(null);
     try {
       const loaded = await db.fetchAllUserData(userId);
       setData(loaded);
@@ -56,14 +58,27 @@ export function FinanceProvider({ children }) {
       if (isSupabasePausedError(err)) {
         setSupabasePaused(true);
       }
+      // Diagnóstico sem dados financeiros: apenas código/mensagem técnica curta.
+      setDataError({
+        code: err?.code || err?.status || null,
+        message: String(err?.message || 'erro desconhecido').slice(0, 200),
+      });
       setNotice({
         type: 'danger',
-        message: 'Não foi possível carregar os dados financeiros. Verifique se o Supabase está ativo.',
+        message: `Não foi possível carregar os dados financeiros${
+          err?.code ? ` (código: ${err.code})` : ''
+        }. Veja "Diagnóstico" em Configurações.`,
       });
     } finally {
       setBusy(false);
     }
   }, []);
+
+  const reloadData = useCallback(async () => {
+    if (session?.user?.id) {
+      await loadAuthenticatedData(session.user.id);
+    }
+  }, [loadAuthenticatedData, session]);
 
   const evaluateSessionSecurity = useCallback(
     async (activeSession) => {
@@ -501,7 +516,11 @@ export function FinanceProvider({ children }) {
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(payload.error || 'Falha ao buscar movimentações no Worker.');
+        throw new Error(
+          `${payload.error || 'Falha ao buscar movimentações no Worker.'}${
+            payload.code ? ` (código: ${payload.code})` : ''
+          }`
+        );
       }
 
       await loadAuthenticatedData(session.user.id);
@@ -613,6 +632,7 @@ export function FinanceProvider({ children }) {
       busy,
       notice,
       supabasePaused,
+      dataError,
       isSupabaseConfigured,
       setNotice,
       toggleTheme,
@@ -620,6 +640,7 @@ export function FinanceProvider({ children }) {
       exitDemoMode,
       signOut,
       evaluateSessionSecurity,
+      reloadData,
       updateTransaction,
       addCategory,
       updateCategory,
@@ -644,6 +665,7 @@ export function FinanceProvider({ children }) {
       applyRulesToExisting,
       busy,
       data,
+      dataError,
       deleteAllFinancialData,
       deleteBudget,
       deleteCategory,
@@ -656,6 +678,7 @@ export function FinanceProvider({ children }) {
       importTransactions,
       mode,
       notice,
+      reloadData,
       restoreBackupJson,
       session,
       signOut,

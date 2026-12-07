@@ -1,4 +1,7 @@
-name: CI e Publicação (GitHub Pages)
+# Pipeline único de CI + publicação no GitHub Pages.
+# Não crie outro workflow de deploy: dois arquivos publicando no Pages
+# disputam o mesmo ambiente e um sobrescreve o outro.
+name: Deploy to GitHub Pages
 
 on:
   push:

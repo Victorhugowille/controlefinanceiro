@@ -111,17 +111,13 @@ Painel financeiro privado de usuário único para acompanhar entradas, saídas, 
 
 ### Configuração única no GitHub (interface web)
 
-1. Envie o código para a branch `main` (o workflow `.github/workflows/ci-pages.yml` roda automaticamente).
-2. Em **Settings → Secrets and variables → Actions → Variables**, crie as variáveis públicas:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-   - `VITE_WORKER_URL` (URL do Worker publicado)
-   - `VITE_CONTACT_EMAIL` (opcional)
-   - `ENABLE_GITHUB_PAGES` = `true` (sem ela o deploy fica desativado)
-3. Em **Settings → Pages → Build and deployment → Source**, selecione **GitHub Actions**.
-4. Em **Actions**, rode o workflow novamente (ou faça um novo push na `main`). O deploy usa `frontend/dist` com caminhos relativos, compatível com o subdiretório do projeto.
+1. Envie o código para a branch `main`. O workflow **`.github/workflows/deploy.yml`** roda automaticamente (lint, testes, build e publicação). Ele é o **único** workflow de Pages — não crie outro, pois dois deploys disputam o mesmo ambiente.
+2. Em **Settings → Pages → Build and deployment → Source**, selecione **GitHub Actions** (só precisa fazer isso uma vez).
+3. **Nenhuma variável é obrigatória.** As chaves públicas (`supabaseUrl`, `supabaseAnonKey` e `workerUrl`) já ficam embutidas em `frontend/src/config/publicConfig.js`, que é o fallback usado quando as variáveis `VITE_*` não existem no build.
+4. Opcional: se quiser trocar valores sem alterar o código, crie em **Settings → Secrets and variables → Actions → Variables** as variáveis `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_WORKER_URL` e `VITE_CONTACT_EMAIL` (elas têm prioridade sobre o fallback).
+5. O deploy usa `frontend/dist` com o base path `/controlefinanceiro/`, compatível com o subdiretório do projeto.
 
-> **Por que `ENABLE_GITHUB_PAGES=true`?** Evita publicar acidentalmente enquanto as chaves públicas ainda não foram configuradas. Enquanto a variável não existir, o CI apenas testa e compila.
+> A chave `anon`/`publishable` do Supabase é pública por definição e pode ficar no bundle. **Nunca** coloque a `service_role` no frontend.
 > **Alternativa (Opção B):** repositório privado com os arquivos de `frontend/dist` no Cloudflare Workers Static Assets (também gratuito).
 
 ---
