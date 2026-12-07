@@ -22,7 +22,8 @@
 - Corrigido `.github/workflows/ci-pages.yml`: `VITE_BASE_PATH=/controlefinanceiro/` e deploy automático em `main` (removida a dependência de `ENABLE_GITHUB_PAGES`).
 - Removido `.github/workflows/deploy.yml` (duplicado e com YAML inválido).
 - Testes do frontend voltaram a rodar isolados do `.env` local (`vi.stubEnv` em `frontend/src/test/setup.js`), garantindo modo demonstração no CI.
-- Verificado: `npm run lint`, `npm test` (15 frontend + 12 worker) e `npm run build` com `VITE_BASE_PATH=/controlefinanceiro/`.
+- Adicionado fallback público de produção em `frontend/src/config/publicConfig.js` (apenas chave `anon`/publishable, segura para expor), usado quando as variáveis `VITE_*` não estão definidas no build do GitHub Actions.
+- Verificado: `npm run lint`, `npm test` (15 frontend + 12 worker), `npm run build` com `VITE_BASE_PATH=/controlefinanceiro/` e `npm run check:secrets`.
 
 ## Registro da Etapa 10 — Revisão Final (04/12/2026)
 - **Situação das transações:** `status` agora é carregado do banco e exibido em Movimentações. `removed_at_origin` fica visível para auditoria, mas é excluída de KPIs, gráficos, orçamento, MEI e contagem; `needs_review` exibe aviso com ação "Marcar revisada". Testes cobrem a exclusão.
