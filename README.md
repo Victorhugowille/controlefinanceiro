@@ -37,10 +37,17 @@ Painel financeiro privado de usuário único para acompanhar entradas, saídas, 
    - `003_sync_rpc.sql`
    - `004_hardening.sql`
 6. (Opcional recomendado) Execute `supabase/tests/rls_verification.sql` no SQL Editor para comprovar no banco real que `anon`, `aal1` e outro usuário não acessam nenhuma linha.
-7. Copie `frontend/.env.example` para `frontend/.env.local` e preencha apenas:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY` (chave pública `anon` / `publishable`)
-   - `VITE_WORKER_URL` (após publicar o Worker)
+7. Crie o arquivo local de variáveis e preencha apenas com chaves públicas:
+   ```powershell
+   Copy-Item frontend\.env.example frontend\.env.local
+   notepad frontend\.env.local
+   ```
+   - `VITE_SUPABASE_URL`: **Project Settings → API Keys** (ou **API**) → *Project URL*.
+   - `VITE_SUPABASE_ANON_KEY`: a chave pública **`anon`** ou **`publishable`**. **Nunca** use a `service_role`.
+   - `VITE_WORKER_URL`: deixe em branco até publicar o Worker.
+   - `VITE_CONTACT_EMAIL`: opcional, aparece na página de Privacidade.
+
+   > Enquanto as variáveis estiverem vazias, o app abre em **Modo Demonstração**. Depois de editar o `.env.local`, pare o `npm run dev` (Ctrl+C) e inicie novamente. Esse arquivo é ignorado pelo Git e nunca deve ser enviado ao repositório.
 
 ### Sobre a Pausa de 7 Dias e Backups no Plano Gratuito
 - **Pausa automática:** projetos gratuitos sem tráfego por 7 dias são pausados sem perda de dados. Basta abrir o painel do Supabase e clicar em **Restore project**.
@@ -73,6 +80,8 @@ Painel financeiro privado de usuário único para acompanhar entradas, saídas, 
 ---
 
 ## 5. Conectando o Meu Pluggy (Uso Pessoal) e Sicredi PJ
+> **Nunca usou a Pluggy?** Siga o guia ilustrado passo a passo em **`docs/PLUGGY_PASSO_A_PASSO.md`** (criar conta, conectar o Sicredi, ativar o conector `MeuPluggy`, copiar `itemId` e cadastrar os secrets).
+
 - O Meu Pluggy é gratuito para **uso estritamente pessoal** (até 5 conexões) e **atualiza automaticamente a cada 24h** (o botão no painel apenas busca o que o Meu Pluggy já sincronizou).
 - A autorização dura **1 ano** (`consentExpiresAt`).
 - A compatibilidade específica de **Sicredi PJ (MEI)** pelo caminho gratuito deve ser validada conforme o roteiro e modelo de e-mail em `docs/PENDENCIAS_MANUAIS.md`.
@@ -86,9 +95,25 @@ Painel financeiro privado de usuário único para acompanhar entradas, saídas, 
 
 ---
 
-## 6. Publicação (Opção A vs Opção B)
-- **Opção A (GitHub Pages — preparada em `.github/workflows/ci-pages.yml`):** requer repositório **público** no GitHub Free. Configure no GitHub (**Settings → Secrets and variables → Actions → Variables**) as variáveis públicas `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_WORKER_URL` e `ENABLE_GITHUB_PAGES=true`.
-- **Opção B (Repositório privado no Cloudflare):** hospede os arquivos estáticos de `frontend/dist` diretamente no Cloudflare Workers Static Assets (custo zero).
+## 6. Publicação — Opção A escolhida (GitHub Pages)
+
+- **Repositório público:** <https://github.com/Victorhugowille/controlefinanceiro>
+- **URL do painel após publicar:** <https://victorhugowille.github.io/controlefinanceiro/>
+- O repositório é público apenas com código e dados fictícios; nenhum segredo ou extrato real é versionado.
+
+### Configuração única no GitHub (interface web)
+1. Envie o código para a branch `main` (o workflow `.github/workflows/ci-pages.yml` roda automaticamente).
+2. Em **Settings → Secrets and variables → Actions → Variables**, crie as variáveis públicas:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+   - `VITE_WORKER_URL` (URL do Worker publicado)
+   - `VITE_CONTACT_EMAIL` (opcional)
+   - `ENABLE_GITHUB_PAGES` = `true` (sem ela o deploy fica desativado)
+3. Em **Settings → Pages → Build and deployment → Source**, selecione **GitHub Actions**.
+4. Em **Actions**, rode o workflow novamente (ou faça um novo push na `main`). O deploy usa `frontend/dist` com caminhos relativos, compatível com o subdiretório do projeto.
+
+> **Por que `ENABLE_GITHUB_PAGES=true`?** Evita publicar acidentalmente enquanto as chaves públicas ainda não foram configuradas. Enquanto a variável não existir, o CI apenas testa e compila.
+> **Alternativa (Opção B):** repositório privado com os arquivos de `frontend/dist` no Cloudflare Workers Static Assets (também gratuito).
 
 ---
 
@@ -109,3 +134,4 @@ npm audit --omit=dev
 - `docs/INCIDENTES.md` — Plano de resposta (Resolução CD/ANPD nº 15/2024).
 - `docs/CUSTOS.md` — Limites dos planos gratuitos verificados em 04/12/2026.
 - `docs/PENDENCIAS_MANUAIS.md` — Passo a passo manual e e-mail para o suporte Pluggy.
+- `docs/PLUGGY_PASSO_A_PASSO.md` — Guia para quem nunca usou o Meu Pluggy (conexão do Sicredi, credenciais, `itemId` e erros comuns).
