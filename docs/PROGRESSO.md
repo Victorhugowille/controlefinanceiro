@@ -35,6 +35,7 @@
 - Adicionado painel **Diagnóstico de conexão** em Configurações (modo, nível MFA, sessão, claim `aal` do token, contagem direta em `transactions`, contagens e erro técnico sem dados sensíveis) e botão "Recarregar dados agora". Mensagens de erro de sincronização passaram a exibir o `code` retornado pelo Worker.
 - Verificado: `npm run lint` e `npm test` (15 frontend + 12 worker).
 - Mensagens de erro de sincronização traduzem os códigos do Worker (`PLUGGY_NOT_CONFIGURED`, `PLUGGY_AUTH_FAILED`, `ITEM_NOT_FOUND`, `USER_AUTHORIZATION_EXPIRED`) em orientação acionável. Guia do `itemId` reconfirmado na documentação oficial da Pluggy em 07/12/2026.
+- `PLUGGY_ITEM_ID` cadastrado no Worker em 07/12/2026 (item MeuPluggy, conector 200, `status = UPDATED`, consentimento até 07/12/2027). Valor não versionado; `wrangler secret list` confirma os 7 secrets obrigatórios.
 
 ## Registro da Etapa 10 — Revisão Final (04/12/2026)
 - **Situação das transações:** `status` agora é carregado do banco e exibido em Movimentações. `removed_at_origin` fica visível para auditoria, mas é excluída de KPIs, gráficos, orçamento, MEI e contagem; `needs_review` exibe aviso com ação "Marcar revisada". Testes cobrem a exclusão.

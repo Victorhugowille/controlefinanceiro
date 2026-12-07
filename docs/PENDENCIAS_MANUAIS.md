@@ -40,7 +40,7 @@ Este arquivo reúne tudo o que depende exclusivamente de você (criação de con
    npx wrangler secret put PLUGGY_ITEM_ID
    ```
    *Projetos modernos do Supabase usam JWKS público automaticamente; se o seu projeto usar assinatura HS256 legada, cadastre também `SUPABASE_JWT_SECRET`.*
-   - > **Verificado em 07/12/2026:** os segredos `ALLOWED_ORIGIN`, `ALLOWED_USER_ID`, `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `SUPABASE_ANON_KEY` e `SUPABASE_URL` já existem no Worker `meu-controle-financeiro-worker`. **Falta `PLUGGY_ITEM_ID`**, que é obrigatório para a sincronização do Pluggy responder. O `itemId` é gerado no fluxo do Meu Pluggy (ver seção 3.2, item 4).
+   - > **Verificado em 07/12/2026:** os segredos `ALLOWED_ORIGIN`, `ALLOWED_USER_ID`, `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_ITEM_ID`, `SUPABASE_ANON_KEY` e `SUPABASE_URL` já existem no Worker `meu-controle-financeiro-worker`. O `PLUGGY_ITEM_ID` foi cadastrado em 07/12/2026 (valor não versionado); o item MeuPluggy está com consentimento válido até 07/12/2027.
 
 ---
 
